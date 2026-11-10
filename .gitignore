@@ -10,6 +10,7 @@
 !/scripts/
 /scripts/*
 !/scripts/download_raw_data.sh
+!/cs230-dv/
 !/data/
 /data/*
 !/data/processed/
