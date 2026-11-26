@@ -1,0 +1,47 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "cs230-baselines"
+version = "0.2.0"
+description = "Baselines for goal-conditioned portfolio ranking (Stanford CS230)"
+readme = "README.md"
+requires-python = ">=3.10"
+authors = [{ name = "Agustin Calatayud" }, { name = "Divyansh Vyas" }]
+dependencies = [
+    "numpy>=1.26",
+    "pandas>=2.1",
+    "scipy>=1.11",
+    "scikit-learn>=1.4",
+    "yfinance>=0.2.40",
+    "pyportfolioopt>=1.5.5",
+    "cvxpy>=1.4",
+    "clarabel>=0.7",
+    "packaging",          # needed by pyportfolioopt, not always pulled in automatically
+]
+
+[project.optional-dependencies]
+lstm = ["torch>=2.1"]                      # LSTM baseline (CPU is fine)
+news = ["torch>=2.1", "transformers>=4.40"] # FinBERT scoring in news_sentiment
+dev = ["pytest>=8", "ruff>=0.5"]
+
+[project.scripts]
+cs230-baselines = "cs230_baselines.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]   # tests import the source tree directly, whatever is installed
+addopts = "-ra"
+markers = ["slow: end-to-end pipeline run on synthetic data (about 30 s)"]
+
+[tool.ruff]
+line-length = 120
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+ignore = ["E731"]   # short lambdas are used for policies in tests
