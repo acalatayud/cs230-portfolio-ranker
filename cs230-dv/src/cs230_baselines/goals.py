@@ -19,19 +19,37 @@ class Goal:
     max_drawdown: float    # largest acceptable loss from the portfolio's peak (0.10 = 10%)
     max_weight: float = MAX_W   # largest share of the portfolio in one stock
     excluded: tuple = ()   # sectors or tags to avoid, e.g. ("tobacco", "oil")
-    strictness: int = 0    # higher = more cautious; used for the consistency check
+    strictness: float | None = 0   # higher = more cautious (used for the plain-language paraphrases)
+    loss_aversion: float = 0.0     # kappa: extra penalty per unit of daily loss, kappa * sum_d max(-R_d, 0)
+    weekly_loss_limit: float = 0.04   # L: lose more than L in a week ...
+    breach_rate: float = 0.05         # ... in at most this share of weeks
 
 
-# The milestone's four investors: gamma 3/9/18/35 would put about 100/70/35/18% in the S&P 500
-# (mu/sigma^2 of SPY over the training years). Loss limits are ours (satisficing metric), plus one
-# goal with exclusions, which the milestone does not have.
+# The milestone's four investors, plus one with exclusions.
 GOALS = [
-    Goal("gamma=3", risk_aversion=3.0, max_drawdown=0.35, strictness=1),
-    Goal("gamma=9", risk_aversion=9.0, max_drawdown=0.25, strictness=2),
-    Goal("gamma=18", risk_aversion=18.0, max_drawdown=0.15, strictness=3),
-    Goal("gamma=35", risk_aversion=35.0, max_drawdown=0.10, strictness=4),
-    Goal("gamma=9, no tobacco/oil", risk_aversion=9.0, max_drawdown=0.25, excluded=("tobacco", "oil"), strictness=2),
+    Goal("gamma=3", risk_aversion=3.0, max_drawdown=0.35, strictness=1, weekly_loss_limit=0.06),
+    Goal("gamma=9", risk_aversion=9.0, max_drawdown=0.25, strictness=2, weekly_loss_limit=0.04),
+    Goal("gamma=18", risk_aversion=18.0, max_drawdown=0.15, strictness=3, weekly_loss_limit=0.03),
+    Goal("gamma=35", risk_aversion=35.0, max_drawdown=0.10, strictness=4, weekly_loss_limit=0.02),
+    Goal("gamma=9, no tobacco/oil", risk_aversion=9.0, max_drawdown=0.25, excluded=("tobacco", "oil"), strictness=2,
+         weekly_loss_limit=0.04),
 ]
+
+# Evaluated with --ranker: two risk aversions unseen in training and a loss-averse investor.
+LOSS_AVERSION = 0.2
+EXTRA_GOALS = [
+    Goal("gamma=5 (unseen)", risk_aversion=5.0, max_drawdown=0.30, strictness=1.5, weekly_loss_limit=0.05),
+    Goal("gamma=26 (unseen)", risk_aversion=26.0, max_drawdown=0.12, strictness=3.5, weekly_loss_limit=0.025),
+    Goal("gamma=9, loss-averse", risk_aversion=9.0, max_drawdown=0.25, strictness=2.5, loss_aversion=LOSS_AVERSION,
+         weekly_loss_limit=0.035),
+]
+
+
+def more_cautious(a: Goal, b: Goal) -> bool:
+    """a is at least as cautious as b in every respect (same exclusions)."""
+    return (a.name != b.name and set(a.excluded) == set(b.excluded)
+            and a.risk_aversion >= b.risk_aversion and a.loss_aversion >= b.loss_aversion
+            and a.weekly_loss_limit <= b.weekly_loss_limit and a.breach_rate <= b.breach_rate)
 
 
 def is_excluded(ticker: str, goal: Goal) -> bool:
@@ -71,7 +89,8 @@ _EXCLUSION_PHRASES = {
 def goal_texts(goal: Goal, seed: int = 0) -> list[str]:
     """All paraphrases describing this goal in plain language."""
     rng = random.Random(seed)
-    base = [p.format(dd=int(round(goal.max_drawdown * 100))) for p in _RISK_PHRASES[goal.strictness]]
+    level = min(_RISK_PHRASES, key=lambda k: abs(k - (goal.strictness or 2)))
+    base = [p.format(dd=int(round(goal.max_drawdown * 100))) for p in _RISK_PHRASES[level]]
     if not goal.excluded:
         return base
     texts = []

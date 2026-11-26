@@ -13,6 +13,7 @@ import numpy as np
 import pandas as pd
 from scipy.stats import spearmanr
 
+from .goals import more_cautious
 from .models.returns import TARGET
 
 RISK_TOL = 1e-4   # weekly volatility units (0.01%); smaller gaps are solver noise, not inconsistency
@@ -54,14 +55,17 @@ def metrics(weekly, goals):
     df = weekly.copy()
     df["loss_breach"] = [dd > g_by_name[n].max_drawdown for dd, n in zip(df["drawdown"], df["goal"], strict=True)]
 
-    # consistency: a stricter goal should never take clearly more ex-ante risk than a looser one
+    # consistency: an investor never takes more predicted risk than a less cautious one (goals.more_cautious)
     df["inconsistent"] = False
     risk = df.pivot(index="date", columns="goal", values="ex_ante_risk")
     for a in goals:
         for b in goals:
-            if a.strictness > b.strictness:
+            if more_cautious(a, b) and a.name in risk and b.name in risk:
                 bad = risk[a.name] > risk[b.name] + RISK_TOL
                 df.loc[(df["goal"] == a.name) & df["date"].isin(bad[bad].index), "inconsistent"] = True
+    # weekly loss beyond the investor's stated limit (before trading costs)
+    df["limit_breach"] = [(r + c) < -g_by_name[n].weekly_loss_limit for r, c, n in
+                          zip(df["ret"], df["cost"], df["goal"], strict=True)]
     df["violation"] = df["excluded_held"] | df["loss_breach"] | df["inconsistent"]
 
     rows = []
@@ -81,6 +85,7 @@ def metrics(weekly, goals):
             "loss_breach_rate": g["loss_breach"].mean(),
             "inconsistent_rate": g["inconsistent"].mean(),
             "violation_rate": g["violation"].mean(),
+            "weekly_limit_breach_rate": g["limit_breach"].mean(),
         })
     return pd.DataFrame(rows)
 

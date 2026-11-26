@@ -9,6 +9,8 @@ Files in <results_dir>/<split>/ (prefixed 'synthetic_' for fake-data runs):
   deltas.csv            CE difference vs. the main baseline per investor, with 95% block-bootstrap intervals
   summary.csv           averages over goals
   results_table.tex     rows to paste into the LaTeX results table
+  ranker_training.csv   (--ranker) per variant, seed and epoch: train / dev loss, dev turnover and CE
+  ranker/*.pt           (--ranker) trained networks with their configuration
   run.json              manifest: command, config, data fingerprint, git commit, package versions
 """
 from __future__ import annotations
@@ -36,6 +38,19 @@ def save_tables(out: Path, tables: dict[str, pd.DataFrame], comparison: Comparis
     comparison.deltas.to_csv(out / "deltas.csv", index=False)
     comparison.summary.to_csv(out / "summary.csv", index=False)
     write_latex(out / "results_table.tex", comparison)
+
+
+def save_ranker(out: Path, ranker) -> None:
+    import re
+
+    import torch
+    folder = out / "ranker"
+    folder.mkdir(exist_ok=True)
+    for name, nets in ranker.models.items():
+        slug = re.sub(r"[^a-z0-9]+", "_", name.lower()).strip("_")
+        for seed, net in enumerate(nets):
+            torch.save({"state_dict": net.state_dict(), "config": ranker.config[name], "variant": name},
+                       folder / f"{slug}_s{seed}.pt")
 
 
 def write_latex(path: Path, comparison: Comparison) -> None:

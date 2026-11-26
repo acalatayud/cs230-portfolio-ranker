@@ -7,9 +7,8 @@ gamma = 3/9/18/35, the daily-swing investor score, 10% cap, 10 bp cost, splits,
 federal-funds cash, Markowitz baselines, block-bootstrap intervals; see the
 ranker repo's `src/common.py`) on a small 37-stock universe that runs on a laptop.
 
-It does **not** contain our own method (the goal-conditioned ranker with the
-goal-consistency loss). `strategies.py` defines the interface it must follow,
-so it can be plugged into the same backtest and compared fairly.
+It also contains our method, the **goal-conditioned ranker** (`--ranker`, see
+below), evaluated in the same backtest as every baseline.
 
 ## Setup
 
@@ -32,6 +31,8 @@ Run from this folder (data and results paths are relative to it, or pass
 python -m cs230_baselines --synthetic        # 1) check everything runs (fake data, ~35 s)
 python -m cs230_baselines                    # 2) real data, evaluated on the validation split (~35 s)
 python -m cs230_baselines --no-mv --no-lstm  #    faster: skip the Markowitz and LSTM baselines
+python -m cs230_baselines --ranker           # 4) + our ranker (3 seeds) and the extra investors
+python -m cs230_baselines --ranker --ranker-ablations   # + one ablation per ranker component
 python -m cs230_baselines --split test       # 3) only at the very end, once
 ```
 
@@ -42,7 +43,7 @@ them in `data/`. Delete `data/*.pkl` to download again.
 ## Test
 
 ```bash
-pytest                 # 23 tests, ~5 s: leakage, splits, investor score, bootstrap, portfolio rules, smoke run
+pytest                 # 33 tests, ~30 s: leakage, splits, investor score, bootstrap, portfolio rules, ranker, smoke runs
 pytest -m "not slow"   # skip the end-to-end run
 ruff check src tests   # lint
 ```
@@ -61,6 +62,7 @@ Results go to `results/<split>/`:
 | `risk_forecasters.csv` | HAR risk model vs. trailing 20-day volatility: volatility rank IC, QLIKE (lower is better), realized/forecast volatility |
 | `diagnostics.csv` | every forecaster on train / random train-dev / dev / eval: bias, variance and data-mismatch diagnosis |
 | `per_goal.csv` | every strategy × goal: CE return, return, volatility, Sharpe, drawdown, turnover, share invested, each violation type |
+| `ranker_training.csv`, `ranker/*.pt` | (`--ranker`) training curves per variant and seed; the trained networks |
 | `ce_by_goal.csv` | CE return (%/yr) per strategy and investor (layout of the milestone's Table 3) |
 | `deltas.csv` | CE difference vs. the main baseline per investor, with 95% block-bootstrap intervals |
 | `summary.csv` | averages over goals |
@@ -100,6 +102,8 @@ cs230-dv/
 │   ├── models/
 │   │   ├── returns.py        zero, Ridge, GBT, LSTM (3 seeds), ensemble; forecasts -> expected returns
 │   │   └── risk.py           HAR risk model
+│   ├── covariance.py         forecast covariance shared by Markowitz, the ranker and the metrics
+│   ├── ranker/               OUR METHOD: base portfolio, network, rollout training, strategy wrapper
 │   ├── strategies.py         cash, buy-and-hold, SPY + cash, top-k dropout, rule-based ranker, Markowitz variants
 │   ├── backtest.py           weekly simulation: drift within the week, costs, daily cash, investor score U
 │   ├── evaluation.py         forecast metrics, portfolio metrics per goal, block bootstrap
@@ -155,10 +159,75 @@ cs230-dv/
   the week, positions drifting), and `CE = 52 × mean(U)` per investor.
 * **Satisficing:** goal-violation rate = share of weeks in which the portfolio
   holds an excluded stock, is beyond the goal's loss limit, or (for a stricter
-  goal) takes more ex-ante risk than a looser goal (by more than 0.01% weekly
-  volatility; smaller gaps are solver noise).
+  goal) takes more ex-ante risk than a looser goal. Ex-ante risk is the
+  portfolio's forecast volatility sqrt(w'Σw) (the milestone's V(w)); gaps under
+  0.01% weekly volatility are solver noise.
 
-## Adding your own ranker
+## Our method: the certified goal-conditioned ranker (`src/cs230_baselines/ranker/certified.py`)
+
+One network serves every investor, and two properties are **guaranteed for the
+portfolios actually held, every week, on any market path** (not encouraged by
+a penalty, and not only on average):
+
+* **(C1) Goal consistency.** If investor a is more cautious than b (same
+  exclusions; risk and loss aversion at least as high; weekly loss limit and
+  tolerated breach rate at most as high, `goals.more_cautious`), a never holds
+  more of any stock than b, and a's predicted variance is never higher, for any
+  covariance matrix.
+* **(C2) Loss limits.** An investor who says "I don't want to lose more than
+  L in a week more than alpha of the time" gets a breach rate of at most
+  `alpha + (log(1/L) + eta) / (eta T)` after T weeks, whatever the returns.
+
+How (each step keeps the guarantees):
+
+| Step | What it does |
+|---|---|
+| Shared stock mix `p` | One learned mix per family of investors with the same exclusions (residual on the main baseline's mix, attention across stocks, capped softmax). Two-fund separation: every member holds `w_i = x_i * p`. |
+| Monotone exposure `e_i` | `min(1, rho * gamma^-a * exp(f - s * kappa))`, with `rho` the Merton ratio of the mix and `a > 0`, `s >= 0`, `f` learned from market data only: non-increasing in risk and loss aversion by construction |
+| Order-preserving trading | No-trade bands: one on the shared mix, one on exposures with a family-wide width (clipping with a common band keeps the order). Price moves keep members proportional and ordered |
+| Loss-limit controller | Adaptive-conformal caps on each investor's exposure, taken in order of caution so the caps keep the order (C1) while bounding breaches (C2) |
+
+Proof sketch. (C1) Exposure is non-increasing in caution; clipping to a
+band of common width is monotone in both arguments; a price move maps exposure
+x to x G / (x G + (1 - x) c), increasing in x, and leaves members with the same
+mix; the controller's caps are taken in order of caution. By induction from
+all-cash, x_a <= x_b every week, so w_a = (x_a / x_b) w_b. (C2) Summing the
+updates theta <- min(0, theta + eta (alpha - breach)) gives
+breaches <= alpha T + (theta_1 - min theta) / eta, and theta never falls more
+than eta below log L, since exposure <= L cannot lose more than L.
+
+Training maximizes the investor score `U` on 13-week rollouts of the
+policy's own holdings (all four training investors share each rollout),
+with early stopping on 2018. Out-of-sample (cross-fitted) risk inputs.
+
+**What is and is not new.** A literature search (Nov 2026) found prior work on
+each building block: learned no-trade bands (No-Transaction Band Network,
+2021), preference-conditioned portfolio policies (FiLM-conditioned RL,
+hypernetworks over risk aversion, 2026), conformal control of trading risk
+(Conformal Decision Theory, 2023) and nested online conformal prediction
+(2026). It found no portfolio policy whose consistency across investors is
+guaranteed (existing work measures it after the fact or encourages it), and no
+online risk control that is coupled across several investors to keep their
+order. Those two guarantees, on executed portfolios, are our contribution.
+
+### Comparison model: goal-conditioned ranker with consistency by penalty (`ranker/train.py`)
+
+The same goal-conditioned network without the structure: per-investor
+targets from a goal-modulated (FiLM) stock encoder with attention, a learned
+no-trade band, and a consistency *penalty* on predicted variance. Its
+ablations show what each fix of the milestone's ranker contributes (own-holdings
+rollouts, consistency loss, trade band).
+
+`--ranker` trains both and adds three investors to every strategy's
+evaluation: gamma = 5 and 26 (never seen in training) and a loss-averse
+gamma = 9 investor (`kappa = 0.2`, score `U - kappa * sum_d max(-R_d, 0)`).
+`--ranker-ablations` adds: the certified ranker without the controller,
+without bands, and untrained (base mix with Merton exposure); and the
+penalty-based ranker trained on base holdings (the milestone's ranker), without
+its consistency loss, and without its band. Results add a per-investor
+`weekly_limit_breach_rate`.
+
+## Adding your own strategy
 
 Write a class with `name`, `goal_aware = True` and
 `weights(pred, current, goal, ctx)` returning a `pd.Series` of weights

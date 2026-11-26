@@ -1,19 +1,7 @@
-"""The experiment as a sequence of steps (cli.main runs them in this order):
-
-  1. prepare_data       features, labels, splits, train-only normalization
-  2. fit_risk_model     HAR risk model: fit on train, judge on dev, refit on all pre-eval weeks
-  3. fit_return_models  return models: same protocol; the best on dev feeds the goal-aware strategies
-  4. build_strategies   the strategies to backtest, each with the forecaster it uses
-  5. run_backtests      weekly simulation for every strategy and goal
-  6. compare            CE per goal, differences vs. the main baseline (block bootstrap), summary
-
-Protocol (same splits and investor score as the milestone):
-  * every model is fit on train and judged on dev (2018); the forecaster used by the goal-aware
-    strategies and the IC used to scale its forecasts are chosen there. sklearn models are then refit
-    on train + train-dev + dev before predicting the evaluation split;
-  * the random train-dev weeks (CS230) are only used for the bias/variance diagnostic;
-  * validation/test numbers never feed back into any choice.
-"""
+"""The experiment as steps, run in order by cli.main: prepare_data, fit_risk_model,
+fit_return_models, build_strategies, fit_ranker (optional), run_backtests, compare.
+Models are fit on train, selected on dev (2018) and refit on all pre-eval weeks; the random
+train-dev weeks are for diagnostics only; validation/test never feed back into a choice."""
 from __future__ import annotations
 
 import importlib.util
@@ -23,7 +11,7 @@ from dataclasses import dataclass, field
 import numpy as np
 import pandas as pd
 
-from .backtest import simulate
+from .backtest import covariances, simulate
 from .config import HORIZON, MARKET, SPLITS
 from .evaluation import block_bootstrap_diff, forecast_metrics, metrics, risk_metrics
 from .features import (
@@ -55,21 +43,21 @@ log = logging.getLogger(__name__)
 
 ENSEMBLE = "Ensemble"
 MAIN = "Markowitz + HAR risk (main baseline)"
-FIT_SPLITS = ["train", "train_dev", "dev"]          # every week before the evaluation split
+FIT_SPLITS = ["train", "train_dev", "dev"]
 ZERO = ZeroForecast.name
 
 
 # 1) data ---------------------------------------------------------------------------------------
 @dataclass
 class Dataset:
-    rows: pd.DataFrame                     # one row per (decision date, stock), all splits
-    daily: pd.DataFrame                    # daily features for the sequence model
-    parts: dict[str, pd.DataFrame]         # rows of each split used here (FIT_SPLITS + eval split)
+    rows: pd.DataFrame
+    daily: pd.DataFrame
+    parts: dict[str, pd.DataFrame]
     eval_split: str
     price_cols: list[str]
     news_cols: list[str]
     risk_cols: list[str]
-    full: pd.DataFrame = field(init=False)  # all pre-eval weeks, for the final refit
+    full: pd.DataFrame = field(init=False)  # all pre-eval weeks
 
     def __post_init__(self):
         self.full = pd.concat([self.parts[s] for s in FIT_SPLITS], ignore_index=True)
@@ -112,8 +100,8 @@ def prepare_data(close: pd.DataFrame, volume: pd.DataFrame, fred: pd.DataFrame,
 # 2) risk model ----------------------------------------------------------------------------------
 @dataclass
 class RiskResult:
-    sigma_eval: np.ndarray                 # weekly volatility forecast for every eval row
-    table: pd.DataFrame                    # HAR vs trailing volatility on dev and eval
+    sigma_eval: np.ndarray
+    table: pd.DataFrame
     diagnostics: list[dict]
 
 
@@ -140,10 +128,10 @@ def fit_risk_model(ds: Dataset) -> RiskResult:
 @dataclass
 class ReturnResult:
     preds: dict[str, dict[str, np.ndarray]]   # preds[model][split]
-    dev_ic: dict[str, float]                  # rank IC on dev: model selection and forecast scaling
-    table: pd.DataFrame                       # forecast metrics on dev and eval
+    dev_ic: dict[str, float]
+    table: pd.DataFrame
     diagnostics: list[dict]
-    best: str                                 # forecaster used by the goal-aware strategies
+    best: str
 
 
 def fit_return_models(ds: Dataset, use_news: bool = False, use_lstm: bool = True) -> ReturnResult:
@@ -167,13 +155,12 @@ def fit_return_models(ds: Dataset, use_news: bool = False, use_lstm: bool = True
             m.fit(ds.train, seq=seqs["train"], dev_rows=ds.dev, dev_seq=seqs["dev"])
             preds[m.name] = {s: m.predict(ds.parts[s], seq=seqs[s]) for s in splits}
         else:
-            m.fit(ds.train)                                  # judged on dev ...
+            m.fit(ds.train)
             preds[m.name] = {s: m.predict(ds.parts[s]) for s in FIT_SPLITS}
-            preds[m.name][ds.eval_split] = m.fit(ds.full).predict(ds.ev)   # ... then refit on all earlier weeks
+            preds[m.name][ds.eval_split] = m.fit(ds.full).predict(ds.ev)
     dev_ic = {n: forecast_metrics(ds.dev, p["dev"])["rank_IC"] for n, p in preds.items()}
 
-    # Ensemble of the models with positive dev IC (all of them if none qualifies).
-    # Its dev IC is slightly optimistic because members were chosen on dev.
+    # ensemble of models with positive dev IC (all if none)
     skilled = [n for n in preds if n != ZERO]
     members = [n for n in skilled if dev_ic[n] > 0] or skilled
     if len(members) > 1:
@@ -187,7 +174,6 @@ def fit_return_models(ds: Dataset, use_news: bool = False, use_lstm: bool = True
                            **{f"dev_{k}": v for k, v in forecast_metrics(ds.dev, p["dev"]).items()},
                            **{f"{ds.eval_split}_{k}": v for k, v in forecast_metrics(ds.ev, p[ds.eval_split]).items()}}
                           for n, p in preds.items()])
-    # the forecaster for the goal-aware baselines is chosen on dev rank IC (never on val/test)
     best = table.loc[table["forecaster"] != ZERO].set_index("forecaster")["dev_rank_IC"].idxmax()
     log.info("%s", table.round(4).to_string(index=False))
     log.info("[forecast] best on dev: %s (IC %.4f)", best, dev_ic[best])
@@ -195,7 +181,7 @@ def fit_return_models(ds: Dataset, use_news: bool = False, use_lstm: bool = True
 
 
 def diagnostics_table(risk: RiskResult, returns: ReturnResult, eval_split: str) -> pd.DataFrame:
-    """Train / random train-dev / dev / eval metrics of every model (bias, variance, mismatch)."""
+    """Every model on train / train-dev / dev / eval."""
     diag = pd.DataFrame(risk.diagnostics + returns.diagnostics)
     ic = diag.assign(IC=diag["rank_IC"].fillna(diag["vol_rank_IC"]))
     log.info("\n[diagnostics] rank IC (return models) / vol rank IC (risk model) by split:\n%s",
@@ -205,8 +191,7 @@ def diagnostics_table(risk: RiskResult, returns: ReturnResult, eval_split: str) 
 
 # 4) strategies -----------------------------------------------------------------------------------
 def spy_ratio(close: pd.DataFrame, rf: pd.Series, train_dates) -> float:
-    """Mean weekly SPY excess return / mean weekly sum of squared daily returns, on training weeks:
-    the equity share min(1, ratio / gamma) maximizes the investor score."""
+    """SPY excess return / sum of squared daily returns (training weeks); share = min(1, ratio / gamma)."""
     r = close[MARKET].sort_index().ffill().pct_change()
     pos = pd.Series(np.arange(len(r)), index=r.index)
     ex, v = [], []
@@ -220,7 +205,7 @@ def spy_ratio(close: pd.DataFrame, rf: pd.Series, train_dates) -> float:
 
 def build_strategies(ds: Dataset, returns: ReturnResult, close: pd.DataFrame, rf: pd.Series,
                      include_mv: bool = True) -> list[tuple[object, str]]:
-    """(strategy, name of the forecaster whose predictions it receives)."""
+    """(strategy, forecaster name) pairs."""
     best = returns.best
     runs = [(AllCash(), ZERO), (BuyAndHold(), ZERO),
             (SpyCash(spy_ratio(close, rf, sorted(ds.full["date"].unique()))), ZERO)]
@@ -235,7 +220,7 @@ def build_strategies(ds: Dataset, returns: ReturnResult, close: pd.DataFrame, rf
 
 
 def eval_rows(ds: Dataset, returns: ReturnResult, risk: RiskResult, name: str) -> pd.DataFrame:
-    """Eval-split rows with what the strategies see: score, sigma_hat and r_hat."""
+    """Eval rows with score, sigma_hat and r_hat."""
     r = ds.ev.copy()
     r["score"] = cs_zscore(r["date"], returns.preds[name][ds.eval_split])
     r["sigma_hat"] = risk.sigma_eval
@@ -243,14 +228,116 @@ def eval_rows(ds: Dataset, returns: ReturnResult, risk: RiskResult, name: str) -
     return r
 
 
-# 5) backtests ------------------------------------------------------------------------------------
+# 5) goal-conditioned ranker --------------------------------------------------------------------------
+CERTIFIED = "Certified ranker (ours)"
+RANKER = "Goal-conditioned ranker, consistency by penalty"
+ABLATIONS = {
+    "Ranker, trained on base holdings (milestone ranker)": {"own_holdings": False},
+    "Ranker, no consistency loss": {"consistency_weight": 0.0},
+    "Ranker, no trade band or cap": {"use_gate": False, "max_turnover": None},
+}
+CERTIFIED_ABLATIONS = {
+    "Certified ranker, no loss-limit controller": {"use_controller": False},
+    "Certified ranker, no trade bands": {"use_band": False},
+    "Certified ranker, untrained (base mix, Merton exposure)": {"max_epochs": 0},
+}
+
+
+@dataclass
+class RankerResult:
+    strategies: list
+    history: pd.DataFrame
+    models: dict
+    config: dict
+
+
+def cross_fitted_sigma(rows: pd.DataFrame, risk_cols: list[str], n_folds: int = 4) -> np.ndarray:
+    """Out-of-sample risk forecasts for training weeks: each block of years from a model fit on the others."""
+    years = rows["date"].dt.year
+    out = np.full(len(rows), np.nan)
+    for block in np.array_split(np.array(sorted(years.unique())), n_folds):
+        held = years.isin(block).to_numpy()
+        out[held] = RiskForecast(risk_cols).fit(rows[~held]).predict(rows[held])
+    return out
+
+
+def fit_ranker(ds: Dataset, close: pd.DataFrame, rf: pd.Series, goals: list[Goal], seeds: int = 3,
+               max_epochs: int = 40, ablations: bool = False) -> RankerResult:
+    """Certified ranker (ours), the penalty-based ranker and their ablations."""
+    from dataclasses import asdict, replace
+
+    from .ranker import (
+        BaseQP,
+        CertifiedConfig,
+        CertifiedRankerStrategy,
+        RankerConfig,
+        RankerStrategy,
+        build_weeks,
+        train_certified,
+        train_ranker,
+    )
+
+    tickers = sorted(ds.rows["ticker"].unique())
+    fit_rows = pd.concat([ds.train, ds.parts["train_dev"]]).sort_values(["date", "ticker"]).reset_index(drop=True)
+    log.info("[ranker] cross-fitted risk forecasts and base portfolios for %d training weeks",
+             fit_rows["date"].nunique())
+    qp = BaseQP(len(tickers))
+    train_w = build_weeks(fit_rows, cross_fitted_sigma(fit_rows, ds.risk_cols), close, rf, tickers,
+                          ds.mu_market, qp)
+    dev_sigma = RiskForecast(ds.risk_cols).fit(fit_rows).predict(ds.dev)
+    dev_w = build_weeks(ds.dev, dev_sigma, close, rf, tickers, ds.mu_market, qp)
+
+    eval_qp, cov_cache = BaseQP(len(tickers)), {}
+    strategies, history, models, configs = [], [], {}, {}
+
+    cfg = CertifiedConfig(max_epochs=max_epochs)
+    log.info("[ranker] training: %s", CERTIFIED)
+    nets = []
+    for seed in range(seeds):
+        net, hist = train_certified(train_w, dev_w, cfg, seed)
+        nets.append(net)
+        history += [{"variant": CERTIFIED, "seed": seed, **h} for h in hist]
+    models[CERTIFIED], configs[CERTIFIED] = nets, asdict(cfg)
+    strategies.append((CertifiedRankerStrategy(CERTIFIED, nets, tickers, ds.mu_market, cfg, eval_qp, cov_cache,
+                                               goals), ZERO))
+    for name, overrides in (CERTIFIED_ABLATIONS if ablations else {}).items():
+        acfg = replace(cfg, **overrides)
+        abl_nets = nets
+        if {"use_band", "max_epochs"} & set(overrides):
+            log.info("[ranker] training: %s", name)
+            abl_nets = []
+            for seed in range(seeds):
+                net, hist = train_certified(train_w, dev_w, acfg, seed)
+                abl_nets.append(net)
+                history += [{"variant": name, "seed": seed, **h} for h in hist]
+            models[name] = abl_nets
+        configs[name] = asdict(acfg)
+        strategies.append((CertifiedRankerStrategy(name, abl_nets, tickers, ds.mu_market, acfg, eval_qp, cov_cache,
+                                                   goals), ZERO))
+
+    variants = {RANKER: {}, **(ABLATIONS if ablations else {})}
+    for name, overrides in variants.items():
+        cfg = RankerConfig(max_epochs=max_epochs, **overrides)
+        log.info("[ranker] training: %s", name)
+        nets = []
+        for seed in range(seeds):
+            net, hist = train_ranker(train_w, dev_w, cfg, seed)
+            nets.append(net)
+            history += [{"variant": name, "seed": seed, **h} for h in hist]
+        models[name], configs[name] = nets, asdict(cfg)
+        strategies.append((RankerStrategy(name, nets, tickers, ds.mu_market, cfg, eval_qp, cov_cache), ZERO))
+    return RankerResult(strategies, pd.DataFrame(history), models, configs)
+
+
+# 6) backtests ------------------------------------------------------------------------------------
 def run_backtests(runs, ds: Dataset, returns: ReturnResult, risk: RiskResult, close: pd.DataFrame,
                   rf: pd.Series, goals: list[Goal]) -> tuple[pd.DataFrame, pd.DataFrame]:
-    """Returns (per_goal metrics, weekly records) for every strategy."""
+    """(per_goal metrics, weekly records) for every strategy."""
     per_goal, weekly_all = [], []
+    covs = covariances(eval_rows(ds, returns, risk, ZERO), close)
     for strat, fc_name in runs:
         log.info("[backtest] %s", strat.name)
-        weekly = simulate(strat, eval_rows(ds, returns, risk, fc_name), close, rf, goals)
+        weekly = simulate(strat, eval_rows(ds, returns, risk, fc_name), close, rf, goals, covs)
         m = metrics(weekly, goals)
         m.insert(0, "strategy", strat.name)
         m.insert(1, "forecaster", fc_name)
@@ -260,12 +347,12 @@ def run_backtests(runs, ds: Dataset, returns: ReturnResult, risk: RiskResult, cl
     return pd.concat(per_goal, ignore_index=True), pd.concat(weekly_all, ignore_index=True)
 
 
-# 6) comparison -----------------------------------------------------------------------------------
+# 7) comparison -----------------------------------------------------------------------------------
 @dataclass
 class Comparison:
     ce: pd.DataFrame          # CE (%/yr), strategy x goal
-    deltas: pd.DataFrame      # CE difference vs. the main baseline with 95% block-bootstrap intervals
-    summary: pd.DataFrame     # averages over goals
+    deltas: pd.DataFrame      # vs. the main baseline, 95% intervals
+    summary: pd.DataFrame
     reference: str | None
 
 

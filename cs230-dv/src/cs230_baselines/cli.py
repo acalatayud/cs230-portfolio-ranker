@@ -3,6 +3,8 @@
   python -m cs230_baselines --synthetic        # quick check with fake data (no internet)
   python -m cs230_baselines                    # real data, evaluated on the validation split
   python -m cs230_baselines --use-news         # add FinBERT news features (run news_sentiment first)
+  python -m cs230_baselines --ranker           # + the goal-conditioned ranker (ours), extra investors
+  python -m cs230_baselines --ranker --ranker-ablations   # + one ablation per ranker component
   python -m cs230_baselines --split test       # final evaluation only, once at the end
 
 (`cs230-baselines` is the same command once the package is installed.)
@@ -20,7 +22,7 @@ from . import pipeline, reporting
 from .config import DATA_DIR, RESULTS_DIR, SEED
 from .data import load_data
 from .features import cash_rate
-from .goals import GOALS
+from .goals import EXTRA_GOALS, GOALS
 from .utils import fingerprint, set_seed, setup_logging, write_manifest
 
 log = logging.getLogger(__name__)
@@ -34,6 +36,11 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     ap.add_argument("--use-news", action="store_true", help="add news features from <data-dir>/news_sentiment.pkl")
     ap.add_argument("--no-lstm", action="store_true", help="skip the LSTM baseline")
     ap.add_argument("--no-mv", action="store_true", help="skip the Markowitz baselines (slowest)")
+    ap.add_argument("--ranker", action="store_true", help="train and evaluate the goal-conditioned ranker; "
+                    "also evaluates every strategy on unseen (gamma 5, 26) and loss-averse investors")
+    ap.add_argument("--ranker-ablations", action="store_true", help="also train one ablation per ranker component")
+    ap.add_argument("--ranker-seeds", type=int, default=3)
+    ap.add_argument("--ranker-epochs", type=int, default=40)
     ap.add_argument("--data-dir", type=Path, default=DATA_DIR)
     ap.add_argument("--results-dir", type=Path, default=RESULTS_DIR)
     ap.add_argument("--seed", type=int, default=SEED)
@@ -56,12 +63,22 @@ def main(argv: list[str] | None = None) -> pipeline.Comparison:
     returns = pipeline.fit_return_models(ds, use_news=args.use_news, use_lstm=not args.no_lstm)
     diagnostics = pipeline.diagnostics_table(risk, returns, args.split)
     runs = pipeline.build_strategies(ds, returns, close, rf, include_mv=not args.no_mv)
-    per_goal, weekly = pipeline.run_backtests(runs, ds, returns, risk, close, rf, GOALS)
-    comparison = pipeline.compare(per_goal, weekly, returns, GOALS, args.split)
+    goals, ranker = GOALS, None
+    if args.ranker:
+        goals = GOALS + EXTRA_GOALS
+        ranker = pipeline.fit_ranker(ds, close, rf, goals, seeds=args.ranker_seeds, max_epochs=args.ranker_epochs,
+                                     ablations=args.ranker_ablations)
+        runs += ranker.strategies
+    per_goal, weekly = pipeline.run_backtests(runs, ds, returns, risk, close, rf, goals)
+    comparison = pipeline.compare(per_goal, weekly, returns, goals, args.split)
 
     out = reporting.output_dir(args.results_dir, args.split, args.synthetic)
-    reporting.save_tables(out, {"forecasters": returns.table, "risk_forecasters": risk.table,
-                                "diagnostics": diagnostics, "per_goal": per_goal}, comparison)
+    tables = {"forecasters": returns.table, "risk_forecasters": risk.table, "diagnostics": diagnostics,
+              "per_goal": per_goal}
+    if ranker is not None:
+        tables["ranker_training"] = ranker.history
+        reporting.save_ranker(out, ranker)
+    reporting.save_tables(out, tables, comparison)
     write_manifest(out, vars(args), fingerprint(close, volume, fred), started,
                    extra={"best_forecaster": returns.best, "dev_ic": returns.dev_ic})
     reporting.log_headline(comparison)

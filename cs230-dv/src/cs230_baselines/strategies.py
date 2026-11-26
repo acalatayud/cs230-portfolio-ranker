@@ -20,6 +20,7 @@ import numpy as np
 import pandas as pd
 
 from .config import COST, HORIZON, N_DROP, TOP_K
+from .covariance import forecast_covariance
 from .goals import is_excluded
 
 log = logging.getLogger(__name__)
@@ -114,15 +115,12 @@ class MeanVariance:
         self.name, self.mu, self.sigma, self.lookback = name, mu, sigma, lookback
     def weights(self, pred, current, goal, ctx):
         import cvxpy as cp
-        from pypfopt import EfficientFrontier, expected_returns, risk_models
+        from pypfopt import EfficientFrontier, expected_returns
         tickers = list(pred.index)
         hist = ctx["close"][tickers].iloc[-self.lookback:].dropna(axis=1)
         tickers = list(hist.columns)
-        cov = risk_models.CovarianceShrinkage(hist, frequency=HORIZON).ledoit_wolf()
-        if self.sigma == "forecast":
-            sd = np.sqrt(np.diag(cov))
-            sig = pred.loc[tickers, "sigma_hat"].to_numpy(float)
-            cov = cov * np.outer(sig / sd, sig / sd)            # keep correlations, use forecast volatilities
+        # forecast vols: keep Ledoit-Wolf correlations, use the risk model's volatilities
+        cov = forecast_covariance(hist, pred["sigma_hat"] if self.sigma == "forecast" else None, self.lookback)
         if self.mu == "historical":
             mu = expected_returns.mean_historical_return(hist, compounding=False, frequency=HORIZON)
         else:

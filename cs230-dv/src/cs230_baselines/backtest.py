@@ -1,14 +1,6 @@
-"""Week-by-week simulation and metrics, with the milestone's investor score.
-
-For each goal and decision date: the strategy picks weights, we pay COST per unit
-of turnover, then hold the portfolio for HORIZON trading days with positions
-drifting (buy-and-hold within the week; cash earns the daily federal funds rate).
-The week's score for an investor with risk aversion gamma is
-
-    U = sum_d R_d - gamma/2 * sum_d R_d^2 - COST * sum_i |w_i - h_i|
-
-(R_d: daily portfolio returns), as in the milestone and the ranker repo's
-src/common.py. The metrics computed from the weekly records are in evaluation.py.
+"""Weekly simulation: trade at the decision date (COST per unit of turnover), then hold for
+HORIZON days with drifting positions. Weekly score
+    U = sum_d R_d - gamma/2 sum_d R_d^2 - kappa sum_d max(-R_d, 0) - COST * turnover.
 """
 from __future__ import annotations
 
@@ -16,7 +8,36 @@ import numpy as np
 import pandas as pd
 
 from .config import COST, HORIZON
-from .goals import is_excluded
+from .covariance import full_covariance
+from .goals import Goal, is_excluded
+
+
+def utility(goal: Goal, R: np.ndarray, cost: float) -> float:
+    """The investor score U of one week (R: daily portfolio returns, cost: trading cost paid)."""
+    return float(R.sum() - goal.risk_aversion / 2 * (R ** 2).sum()
+                 - goal.loss_aversion * np.maximum(-R, 0.0).sum() - cost)
+
+
+def ex_ante_risk(weights: pd.Series, cov: tuple[list[str], np.ndarray] | None, vol: pd.Series) -> float:
+    """Forecast portfolio volatility sqrt(w' Sigma w) over the stocks in cov, plus a
+    linear term w * vol for other assets (SPY)."""
+    held = weights.drop("CASH", errors="ignore")
+    if cov is None:
+        return float((held * vol.reindex(held.index).fillna(0.0)).sum())
+    tickers, S = cov
+    w = held.reindex(tickers).fillna(0.0).to_numpy()
+    other = held.drop([t for t in held.index if t in tickers])
+    return float(np.sqrt(max(w @ S @ w, 0.0)) + (other * vol.reindex(other.index).fillna(0.0)).sum())
+
+
+def covariances(eval_rows: pd.DataFrame, close: pd.DataFrame) -> dict:
+    """Forecast covariance (from sigma_hat) of the stocks on every decision date."""
+    close = close.sort_index().ffill(limit=5)
+    out = {}
+    for d, g in eval_rows.groupby("date"):
+        tickers = sorted(g["ticker"])
+        out[d] = (tickers, full_covariance(close.loc[:d], g.set_index("ticker")["sigma_hat"], tickers))
+    return out
 
 
 def hold_week(x, r, rf):
@@ -29,8 +50,10 @@ def hold_week(x, r, rf):
     return R, v[-1] / tot[-1]
 
 
-def simulate(strategy, eval_rows, close, rf, goals):
-    """rf: daily cash return indexed like close (features.cash_rate)."""
+def simulate(strategy, eval_rows, close, rf, goals, covs: dict | None = None):
+    """rf: daily cash return indexed like close (features.cash_rate); covs: covariances(eval_rows, close),
+    passed in so that several strategies can share it."""
+    covs = covs if covs is not None else covariances(eval_rows, close)
     close = close.sort_index().ffill(limit=5)
     rets = close.pct_change()
     vol20 = rets.rolling(20).std() * np.sqrt(HORIZON)   # ex-ante risk for assets without sigma_hat (SPY)
@@ -48,7 +71,8 @@ def simulate(strategy, eval_rows, close, rf, goals):
         goal_records = []
         for d in dates:
             pred, p = by_date[d], pos[d]
-            ctx = {"close": close.iloc[:p + 1], "cash_ret": float(pred["cash_ret"].iloc[0])}
+            ctx = {"close": close.iloc[:p + 1], "cash_ret": float(pred["cash_ret"].iloc[0]),
+                   "drawdown": 1 - wealth / peak}
             new = strategy.weights(pred, w, goal, ctx)
             new = new / new.sum()
             assets = sorted((set(new.index) | set(w.index)) - {"CASH"})
@@ -61,13 +85,12 @@ def simulate(strategy, eval_rows, close, rf, goals):
             Rw = float(np.prod(1 + R) - 1 - tc)
             wealth *= 1 + Rw
             peak = max(peak, wealth)
-            sig = {t: pred.at[t, "sigma_hat"] if t in pred.index else vol20.at[d, t] for t in held}
             goal_records.append({
                 "goal": goal.name, "date": d, "ret": Rw, "sum_R": float(R.sum()), "sum_R2": float((R ** 2).sum()),
-                "cost": tc, "U": float(R.sum() - goal.risk_aversion / 2 * (R ** 2).sum() - tc),
+                "sum_loss": float(np.maximum(-R, 0.0).sum()), "cost": tc, "U": utility(goal, R, tc),
                 "turnover": turnover, "cash_ret": float(np.prod(1 + rfw) - 1),
                 "invested": float(new[held].sum()), "drawdown": 1 - wealth / peak,
-                "ex_ante_risk": float(sum(new[t] * sig[t] for t in held)),
+                "ex_ante_risk": ex_ante_risk(new, covs.get(d), vol20.loc[d]),
                 "excluded_held": any(is_excluded(t, goal) for t in held), "held": tuple(held),
             })
             w = pd.Series(end, index=held)
@@ -81,6 +104,7 @@ def simulate(strategy, eval_rows, close, rf, goals):
 def _rescore(rec, goal):
     """Same weekly returns, scored for another investor (goal-blind strategies)."""
     r = dict(rec, goal=goal.name)
-    r["U"] = rec["sum_R"] - goal.risk_aversion / 2 * rec["sum_R2"] - rec["cost"]
+    r["U"] = (rec["sum_R"] - goal.risk_aversion / 2 * rec["sum_R2"] - goal.loss_aversion * rec["sum_loss"]
+              - rec["cost"])
     r["excluded_held"] = any(is_excluded(t, goal) for t in rec["held"])
     return r

@@ -35,7 +35,7 @@ def test_ce_is_annualized_mean_utility():
     goal = Goal("g", risk_aversion=9.0, max_drawdown=0.2)
     wk = pd.DataFrame({"goal": "g", "date": pd.date_range("2020-01-03", periods=4, freq="W-FRI"),
                        "U": [0.01, -0.02, 0.0, 0.005], "ret": [0.01, -0.02, 0.0, 0.005], "cash_ret": 0.0,
-                       "turnover": 0.0, "invested": 1.0, "drawdown": 0.0, "ex_ante_risk": 0.02,
+                       "turnover": 0.0, "cost": 0.0, "invested": 1.0, "drawdown": 0.0, "ex_ante_risk": 0.02,
                        "excluded_held": False})
     m = metrics(wk, [goal]).iloc[0]
     assert m["CE_return"] == pytest.approx(52 * np.mean([0.01, -0.02, 0.0, 0.005]))

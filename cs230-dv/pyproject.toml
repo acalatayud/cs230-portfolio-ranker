@@ -34,6 +34,7 @@ where = ["src"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["src"]   # tests import the source tree directly, whatever is installed
 addopts = "-ra"
 markers = ["slow: end-to-end pipeline run on synthetic data (about 30 s)"]
 
