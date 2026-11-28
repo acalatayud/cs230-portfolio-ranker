@@ -16,6 +16,7 @@ dependencies = [
     "packaging==26.3",
     "torch==2.15.0",
     "transformers==5.22.2",
+    "matplotlib==3.11.2",
 ]
 
 [tool.uv]

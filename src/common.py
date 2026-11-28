@@ -64,8 +64,11 @@ def hold_week(w, r, rf):
     return R, v[-1] / tot[-1]
 
 
-def backtest(panel, weeks, policy, gamma, cost=COST, name='', record=None):
+def backtest(panel, weeks, policy, gamma, cost=COST, name='', record=None, cap=MAX_W):
     """policy(w, h, gamma, cost) -> stock weights (N,) for universe panel.univ[w]; h = current holdings there.
+    Weights above cap are cut to cap and the excess is held as cash (cap=None: not enforced); max_w is the largest
+    weight the policy asked for, so a policy that breaks the cap stays visible. pen is the variance penalty in U;
+    dloss is the sum of the week's daily losses, so a loss-averse score U - kappa * dloss can be computed later.
     If record is a dict, record[w] = (h, x) is stored for every week."""
     hold = {}                                         # ticker index -> weight after drift
     rows = []
@@ -76,16 +79,21 @@ def backtest(panel, weeks, policy, gamma, cost=COST, name='', record=None):
         x = np.clip(policy(w, h, gamma, cost), 0, None)
         if x.sum() > 1:
             x = x / x.sum()
+        max_w = float(x.max())
+        if cap is not None:
+            x = np.minimum(x, cap)
         if record is not None:
             record[w] = (h.astype(np.float32), x.astype(np.float32))
         turnover = np.abs(x - h).sum() + sold_outside
         r, rf = panel.fwd(w)
         R, end = hold_week(x, r, rf)
         tc = cost * turnover
-        U = R.sum() - gamma / 2 * (R ** 2).sum() - tc
+        pen = gamma / 2 * (R ** 2).sum()
+        U = R.sum() - pen - tc
         hold = {int(i): float(e) for i, e in zip(u, end) if e > 1e-8}
         rows.append(dict(week=w, date=panel.days[panel.dec_idx[w]], R=np.prod(1 + R) - 1 - tc, U=U,
-                         rf=np.prod(1 + rf) - 1, turnover=turnover, invested=x.sum(), n_pos=int((x > 1e-4).sum())))
+                         rf=np.prod(1 + rf) - 1, turnover=turnover, invested=x.sum(), n_pos=int((x > 1e-4).sum()),
+                         max_w=max_w, pen=pen, dloss=float(np.maximum(-R, 0).sum())))
     df = pd.DataFrame(rows)
     df['strategy'], df['gamma'] = name, gamma
     return df
@@ -97,6 +105,7 @@ def summarize(df):
     return dict(CE=52 * U.mean(), CE_ex=52 * (U - df.rf).mean(), ann_ret=52 * R.mean(), ann_vol=np.sqrt(52) * R.std(),
                 sharpe=np.sqrt(52) * ex.mean() / (ex.std() + 1e-12), turnover=df.turnover.mean(),
                 invested=df.invested.mean(), n_pos=df.n_pos.mean(),
+                max_w=float(df.max_w.max()) if 'max_w' in df else np.nan,
                 maxdd=float((np.cumprod(1 + R) / np.maximum.accumulate(np.cumprod(1 + R)) - 1).min()))
 
 
@@ -112,6 +121,6 @@ def block_bootstrap_diff(u_a, u_b, block=4, reps=2000, seed=0):
 
 
 def log_run(path, config, results):
-    with open(path, 'a') as f:
+    with open(path, 'a', buffering=1 << 20) as f:               # one write per run: safe for parallel sweeps
         f.write(json.dumps(dict(time=time.strftime('%Y-%m-%d %H:%M:%S'), splits=SPLITS, config=config,
                                 results=results), default=str) + '\n')

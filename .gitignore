@@ -3,6 +3,7 @@
 /*
 !/.gitignore
 !/README.md
+!/EXPERIMENTS.md
 !/pyproject.toml
 !/uv.lock
 !/run_all.sh

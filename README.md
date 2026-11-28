@@ -18,15 +18,30 @@ corrections to it, trained on the investor's realized after-cost utility.
 | `src/forecaster.py`, `run_sweep.sh`, `linear_alpha.py` | Risk and return forecasters (GRU, LSTM, Transformer, 1D CNN), ridge baseline |
 | `src/baselines.py`, `plugin.py` | Cash, SPY + cash, 1/N, Markowitz (historical means via PyPortfolioOpt; with forecasts via cvxpy/Clarabel) |
 | `src/ranker.py`, `forecast_train_weeks.py` | Goal-conditioned ranker and its base portfolios |
+| `src/curves.py` | Learning-curve figures written by every ranker and forecaster run |
+| `src/ranker_ablation.py` | Capacity and regularization ablation of the ranker (linear, MLP widths 2 to 64, residual MLP, weight decay, bound) |
+| `src/build_candles.py`, `forecaster_inputs.py` | Raw price windows for the forecasters, and the comparison of calculated, raw and combined inputs |
 | `src/report.py`, `analysis_*.py` | Result tables, CE differences with bootstrap intervals, news-timing and classic-signal checks |
 | `scripts/download_raw_data.sh` | Downloads the raw data into `data/raw/` |
 | `run_all.sh` | Runs the whole pipeline in order |
 | `data/processed/results/` | Run log (`runs.jsonl`: config, split dates and metrics of every run) and summary CSVs |
+| `data/processed/results/curves/` | Per-epoch loss on train, train-dev, dev and validation of each run (`.csv`, `.png`; not in git) |
 
 Strategy names in the code and in the milestone: `markowitz` = Markowitz with historical means;
 `plugin_const` = Markowitz with equal expected returns; `plugin_<model>_risk` = Markowitz with that model's risk
 forecasts (`plugin_gru_news_risk` is the main baseline); `plugin_<model>_alpha` = plus return forecasts;
 `ranker_sigma_gru_news` / `ranker_v0` = ranker on the main baseline / on equal-returns Markowitz.
+
+After the milestone: `ranker_v1_sigma_gru_news` is the ranker on the main baseline with the 10% cap enforced
+inside the network, a bounded correction and the baseline's cash share (`src/ranker.py`; `--milestone` gives the
+milestone ranker back). The backtest (`common.backtest`) now cuts any weight above the cap and records the largest
+weight a strategy asked for. Each ranker run also writes its error analysis: `<name>_splits.csv` (CE minus
+baseline on train, train-dev, dev and validation) and `<name>_worst_weeks.csv`. `ranker_linear_sigma_gru_news` is
+the same ranker with a linear correction (13 parameters), stopped on the held-out training weeks; the ablation
+table is `ranker_ablation.csv`. `ranker_expo_*` / `ranker_linexpo_*` add a learned multiplier on the share in
+stocks that depends only on the investor (`--cash goal`), without / with the linear correction; `*_la_*` are the
+same for loss-averse investors (`--kappa 0.1`: score = U minus 0.1 times the week's daily losses).
+`forecaster_inputs.csv` compares the forecasters on calculated features, raw price windows and both.
 
 ## Reproducing the results
 

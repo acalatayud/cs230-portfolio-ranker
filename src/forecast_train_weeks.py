@@ -19,7 +19,7 @@ def main():
     for tag in sys.argv[1:]:
         ck = torch.load(f'data/processed/models/forecaster_{tag}.pt', map_location=dev)
         a = ck['args']
-        data = Data(P, dev, news=a.get('news', False))
+        data = Data(P, dev, news=a.get('news', False), inputs=a.get('inputs', 'calc'))
         data.mean, data.std = ck['mean'].to(dev), ck['std'].to(dev)
         model = Encoder(a['encoder'], data.F).to(dev)
         model.load_state_dict(ck['state'])
