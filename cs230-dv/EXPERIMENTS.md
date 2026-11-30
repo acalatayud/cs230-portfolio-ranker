@@ -19,6 +19,83 @@ where the numbers come from. Companion to the main repo's `EXPERIMENTS.md` (Agus
   its `run.json` (configuration, data and code fingerprints). Runs 01–03 used earlier code states; the code now
   reproduces run 04.
 
+## 0. Headline: our approach and its improvement over the baseline
+
+### 0.1 What is new (our USP)
+
+One network recommends a portfolio for many investors with different goals (risk aversion, loss aversion,
+exclusions, weekly loss limits), and **two properties are guaranteed on the portfolios actually held, every week,
+on any market path**:
+
+1. **Goal consistency.** A more cautious investor never holds more of any stock, nor more predicted risk, than a
+   bolder one. On 37 stocks Markowitz breaks this in 15% of investor-weeks and DeepPPP in 12%.
+2. **Loss limits.** An investor who says "I don't want to lose more than L in a week more than α of the time"
+   gets a breach rate of at most α + (log(1/L) + η)/(ηT), whatever the returns.
+
+How the design delivers both, and why it is new:
+
+| Component | What it does | Prior work | What is new here |
+|---|---|---|---|
+| Shared stock mix × monotone exposure | Investors with the same exclusions hold `x_i · p`; the exposure `x_i` is a network output that can only fall as γ or κ rises | Preference-conditioned portfolio networks (FiLM-conditioned RL, hypernetworks over risk aversion, 2026) measure monotonicity after training, at best | Consistency **guaranteed by construction**, including after trading and price moves (proof sketch in the README) |
+| Order-preserving loss-limit controller | Adaptive-conformal caps on exposure, taken in order of caution | Conformal decision theory (2023) controls one decision-maker; nested online conformal (2026) orders prediction intervals, not decisions | Per-investor breach guarantee **coupled across investors** so the ordering survives |
+| Cost-aware Markowitz mix + no-trade bands | Starts from the cost-aware Markowitz portfolio; trades only beyond learned bands | No-transaction band networks (2021), one investor at a time | Bands shared by a family so they keep the ordering; turnover at Markowitz's level |
+| Training | Differentiable simulation of 13 weeks on its own holdings, all investors at once, maximizing the investor score; walk-forward selection over 2014–2018 | Deep hedging (2019), parametric portfolio policies | Applied to a goal-conditioned, guaranteed policy |
+
+A literature search (Nov 2026; README) found no portfolio policy with guaranteed consistency on executed
+portfolios and no online risk control coupled across several investors. The tests check both guarantees on
+random networks and on adversarial return sequences (`tests/test_certified.py`).
+
+### 0.2 Improvement over the baseline
+
+**Main result: 500 stocks** (the main repo's FNSPID panel, top 500 by dollar volume each week; validation Jan 2019 to
+Jun 2020; CE in %/yr; ours minus each with 95% paired block-bootstrap intervals; §11–12):
+
+| Strategy | γ=3 | γ=9 | γ=18 | γ=35 | Average |
+|---|---|---|---|---|---|
+| Markowitz with the same inputs (baseline) | 6.3 | −12.6 | −22.4 | −15.2 | −10.9 |
+| DeepPPP (Simon et al. 2025) | 5.0 | −12.8 | −34.0 | −76.6 | −29.6 |
+| **Certified ranker (ours)** | **15.1** | **4.8** | **1.1** | **0.3** | **+5.3** |
+| Ours − Markowitz | +8.8 [−17, 49] | +17.4 [−10, 67] | +23.5 [−6, 78] | +15.4 [−3, 49] | **+16.3** [−7, 60] |
+| Ours − DeepPPP | +10.1 [−14, 51] | +17.6 [−17, 81] | +35.1 [−13, 132] | +76.8 [−5, 234] | **+34.9** [−10, 123] |
+
+**It holds at every universe size, and the lead grows** (average CE over the four investors; §13):
+
+| Universe | Markowitz | DeepPPP | **Ours** | Ours − Markowitz |
+|---|---|---|---|---|
+| 100 stocks | −6.9 | −26.5 | **+0.9** | +7.9 |
+| 500 stocks | −10.9 | −29.6 | **+5.3** | +16.3 |
+| 1000 stocks | −15.0 | −36.4 | **+9.0** | +24.1 |
+
+**37 stocks** (8 investors, incl. unseen and loss-averse; §10, §12): within noise of the stronger Markowitz baseline
+with HAR risk forecasts for all eight investors (average −2.1 vs −0.6 %/yr, difference −1.5 [−5, 3]), and well ahead
+of both papers: +30.5 [−7, 94] %/yr on average over DeepPPP and +41.2 [−8, 120] over the LSTM portfolio of Zhang et al., significant
+for the most cautious investor against both (+79 [6, 205] and +110 [6, 285]).
+
+**Beyond returns:**
+
+| 37 stocks / 100–1000 stocks | Ours | Markowitz | DeepPPP |
+|---|---|---|---|
+| Consistency violations (investor-weeks) | **0% / 0%** | 15.3% / 0–1.7% | 12.2% / 1.9–6.4% |
+| Weekly loss-limit breaches, 37 stocks (target ≤ 5%) | **1.3%** | 1.8% | 4.7% |
+| Weekly turnover | 4% / 1–7% | 3% / 1–6% | 28% / 15–41% |
+| Maximum drawdown, 37 stocks | **14%** | 15% | 27% |
+
+### 0.3 Improvement over our own starting point
+
+| Version | 500 stocks: average CE | 500 stocks: turnover | 37 stocks: average CE | 37 stocks: turnover |
+|---|---|---|---|---|
+| Milestone ranker (`ranker_v0`, rerun) | −49.6 | 58–82% | – | – |
+| Ranker v1, consistency by penalty | – | – | −9.0 | 7% |
+| Certified ranker, cost-free stock mix | −0.3 | 3–8% | −4.8 | 16% |
+| **Final certified ranker** (cost-aware mix) | **+5.3** | **2–7%** | **−2.1** | **4%** |
+
+The last step is significant on its own: final minus the cost-free version on the same 37-stock weeks,
++2.7 [+0.1, +6.1] %/yr averaged over the eight investors (significant for 6 of 8 individually).
+
+**Limits, stated once:** with 76–77 validation weeks that include March 2020, most gaps are not statistically
+significant; cash beats every strategy for the most cautious investors in this window; validation has been looked
+at many times. The 2021–2023 test set, run once, is the clean check.
+
 ## 1. Summary
 
 | # | Question | Answer |
@@ -252,7 +329,7 @@ different stocks). Same code, weeks, backtest and bootstrap at every size. Avera
 Per investor at 1000 stocks (γ = 3 / 9 / 18 / 35): ours 21.1 / 9.7 / 3.8 / 1.6, Markowitz 6.2 / −8.9 / −26.5 / −30.8,
 DeepPPP −2.5 / −16.5 / −40.1 / −86.3. Ours is highest for every investor at every size (12 of 12 against each), trades
 2–7% a week like Markowitz (DeepPPP 15–41%), and has no consistency violations (Markowitz 1.7% at 1000 stocks,
-DeepPPP 1.9–6.3%). Markowitz gets worse as the universe grows, consistent with its growing underestimate of
+DeepPPP 1.9–6.4%). Markowitz gets worse as the universe grows, consistent with its growing underestimate of
 portfolio risk (main repo `EXPERIMENTS.md` §13). The 500-stock universe stays the main result (chosen before these
 runs, as in the milestone); 1000 adds less liquid stocks whose real costs exceed 10 bp.
 
