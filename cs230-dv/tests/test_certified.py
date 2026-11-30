@@ -4,19 +4,17 @@ import numpy as np
 import pytest
 import torch
 
-from cs230_baselines.backtest import simulate
-from cs230_baselines.config import MAX_W
-from cs230_baselines.features import MARKET_FEATURES, TAB_FEATURES, cash_rate, cross_sectional_rank, normalize
-from cs230_baselines.goals import EXTRA_GOALS, GOALS, Goal, more_cautious
-from cs230_baselines.ranker import (
-    BaseQP,
-    CertifiedConfig,
-    CertifiedPolicy,
-    CertifiedRankerStrategy,
-    LossLimitController,
-)
-from cs230_baselines.ranker.certified import cap_renorm, drift, family_step
-from cs230_baselines.ranker.data import MARKET_COLS, STOCK_COLS
+from portfolio_ranker.config import MAX_W
+from portfolio_ranker.data.features import MARKET_FEATURES, TAB_FEATURES, cash_rate, cross_sectional_rank, normalize
+from portfolio_ranker.data.weeks import MARKET_COLS, STOCK_COLS
+from portfolio_ranker.evaluation.backtest import simulate
+from portfolio_ranker.goals import EXTRA_GOALS, GOALS, Goal, more_cautious
+from portfolio_ranker.model.base_qp import BaseQP
+from portfolio_ranker.model.certified import CertifiedPolicy, drift, family_step
+from portfolio_ranker.model.controller import LossLimitController
+from portfolio_ranker.model.layers import cap_renorm
+from portfolio_ranker.params import CertifiedConfig
+from portfolio_ranker.strategies.certified import CertifiedRankerStrategy
 
 N, F, M = 12, len(STOCK_COLS) + 1, len(MARKET_COLS)
 
@@ -120,7 +118,7 @@ def test_executed_portfolios_are_consistent_every_week(market, dataset):
 
 
 def test_risk_miss_uses_only_weeks_up_to_t_minus_2():
-    from cs230_baselines.ranker.data import risk_miss
+    from portfolio_ranker.data.weeks import risk_miss
     rng = np.random.default_rng(0)
     pv, rv = rng.uniform(1e-4, 2e-4, 60), rng.uniform(1e-4, 4e-4, 60)
     a = risk_miss(pv, rv)
@@ -159,7 +157,7 @@ def test_risk_miss_rule_keeps_the_order():
 def test_week_slicing_round_trip():
     import pandas as pd
 
-    from cs230_baselines.ranker.data import WeekData, concat_weeks, slice_weeks
+    from portfolio_ranker.data.weeks import WeekData, concat_weeks, slice_weeks
     dates = list(pd.date_range("2016-01-01", periods=10, freq="W-FRI"))
     w = WeekData(dates=dates, tickers=["A"], z=np.zeros((10, 1, 1)), m=np.zeros((10, 1)), valid=np.ones((10, 1), bool),
                  cov=np.zeros((10, 1, 1)), r=np.arange(10.0)[:, None, None], rf=np.zeros((10, 5)),
@@ -185,8 +183,8 @@ def test_cost_aware_base_trades_less():
 
 
 def test_drift_holdings_matches_hold_week():
-    from cs230_baselines.backtest import hold_week
-    from cs230_baselines.ranker.data import drift_holdings
+    from portfolio_ranker.data.weeks import drift_holdings
+    from portfolio_ranker.evaluation.backtest import hold_week
     rng = np.random.default_rng(1)
     h, r, rf = rng.dirichlet(np.ones(N + 1))[:N], rng.normal(0, 0.02, (5, N)), np.full(5, 1e-4)
     np.testing.assert_allclose(drift_holdings(h, r, rf), hold_week(h, r, rf)[1])

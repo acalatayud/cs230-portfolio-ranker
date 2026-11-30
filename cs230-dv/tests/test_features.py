@@ -3,8 +3,8 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from cs230_baselines.config import HORIZON, SPLITS, TRAIN_DEV_FRACTION
-from cs230_baselines.features import (
+from portfolio_ranker.config import HORIZON, SPLITS, TRAIN_DEV_FRACTION
+from portfolio_ranker.data.features import (
     MARKET_FEATURES,
     RISK_FEATURES,
     TAB_FEATURES,

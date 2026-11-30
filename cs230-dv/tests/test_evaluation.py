@@ -2,8 +2,9 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from cs230_baselines.evaluation import block_bootstrap_diff, forecast_metrics, metrics
-from cs230_baselines.goals import Goal
+from portfolio_ranker.evaluation.metrics import forecast_metrics, metrics
+from portfolio_ranker.evaluation.stats import block_bootstrap_diff
+from portfolio_ranker.goals import Goal
 
 
 def test_bootstrap_of_identical_series_is_zero():

@@ -16,8 +16,15 @@ where the numbers come from. Companion to the main repo's `EXPERIMENTS.md` (Agus
 - **Differences** are CE minus the main baseline in %/yr with 95% intervals from a paired 4-week block bootstrap
   (2,000 resamples); `*` = interval excludes zero. Rankers are averages of 3 seeds.
 - **Files.** `experiments/<run>/` holds each run's tables (`ce_by_goal.csv`, `deltas.csv`, `per_goal.csv`, ...) and
-  its `run.json` (configuration, data and code fingerprints). Runs 01–03 used earlier code states; the code now
-  reproduces run 04.
+  its `run.json` (configuration, data and code fingerprints). Runs 01–04 used earlier code states; the code now
+  reproduces run 05 (`experiments/base_model/params.json`; see §17 and `experiments/README.md`).
+
+> **Status (2026-11-30): read §18 first.** A review of the code and the literature found problems that affect the
+> numbers in §0-§13: holiday-week double counting (17% of weeks), published baselines forced fully invested,
+> walk-forward folds using later years' statistics, a weak 500-stock baseline, and news/earnings never reaching the
+> ranker. The fixes and a redesigned v2 (deep risk and return forecasters on news and earnings, feeding the certified
+> policy; rolling-origin evaluation over 2015-2020) are in the code; their real-data results are pending. The
+> numbers below are kept as the earlier protocol's.
 
 ## 0. Headline: our approach and its improvement over the baseline
 
@@ -187,7 +194,7 @@ v1 is significantly worse than the baseline for γ = 9, 18, ESG and loss-averse.
 significantly worse for γ = 35, 26 and loss-averse, so training on the ranker's own holdings matters for this
 design. Dev improved (loss 0.146 → 0.035–0.057) by cutting exposure in 2018, which did not carry over.
 
-## 5. Certified ranker: design (`ranker/certified.py`, README)
+## 5. Certified ranker: design (`model/certified.py`, `model/controller.py`, README)
 
 Investors with the same exclusions hold `w_i = x_i · p`: one learned stock mix `p` scaled by an exposure `x_i` that is
 non-increasing in risk and loss aversion by construction. No-trade bands with a family-wide width and an
@@ -214,12 +221,12 @@ random networks and on adversarial return sequences (`tests/test_certified.py`).
 The published methods are fully invested by design, which is what sinks them for cautious investors. Removing the
 loss-limit controller cost 5–8 %/yr of CE in this run.
 
-## 7. The main repo's ranker, rerun (`experiments/panel_500/`, `scripts/run_main_ranker_cpu.py`)
+## 7. The main repo's ranker, rerun (`experiments/panel_500/`, `scripts/main_panel/run_main_ranker_cpu.py`)
 
 Main repo pipeline rebuilt from raw data (FNSPID prices, EDGAR, FRED); equal-returns plug-in Markowitz reproduced
 within 0.2 pp of the milestone (6.3 / −12.6 / −22.4 / −15.2 vs 6.1 / −12.5 / −22.2 / −15.1). `ranker_v0` rerun on CPU:
 −8.5 / −40.2 / −65.6 / −84.3 (milestone −12.5 / −37.2 / −50.0 / −50.0), turnover 58–82% a week.
-`scripts/audit_main_ranker_cap.py`: the 10% cap was a training penalty only; at evaluation ranker_v0 held more than
+`scripts/main_panel/audit_main_ranker_cap.py`: the 10% cap was a training penalty only; at evaluation ranker_v0 held more than
 10% in one stock in 74% (γ=3) and 34% (γ=35) of weeks, up to 89% and 53%. Fixed in the main repo since (commit
 3976820).
 
@@ -265,7 +272,7 @@ Certified minus main baseline: +0.5 [−7, 12], −2.0 [−7, 3], −1.8 [−4, 
 inconsistent weeks 0% (15.3%); breaches 1.3% (1.8%); maximum drawdown 14% (15%). The untrained structure is again
 slightly better than the walk-forward choice on validation; the risk-miss rule hurt γ = 35 (−2.3 → −5.8).
 
-## 11. On the 500-stock panel (`scripts/run_on_main_panel.py`, `experiments/panel_500/`)
+## 11. On the 500-stock panel (`scripts/main_panel/run_on_main_panel.py`, `experiments/panel_500/`)
 
 Same data, backtest, base and bootstrap as the main repo; universe changes weekly (the shared mix is carried to
 the next week's stocks; leavers are sold). Four milestone investors; early stopping on 2018 (not walk-forward).
@@ -317,7 +324,7 @@ strategy for the most cautious investors in this window (1.7 %/yr).
 ## 13. Universe size: 100, 500 and 1000 stocks (`experiments/size_study/`)
 
 The top N common stocks by median 60-day dollar volume each week, as in the main repo (`build_panel.py`): 100 = the
-first 100 of the 500-stock universe; 1000 = the panel rebuilt with N = 1000 (`scripts/build_panel_n.py`, 1,802
+first 100 of the 500-stock universe; 1000 = the panel rebuilt with N = 1000 (`scripts/main_panel/build_panel_n.py`, 1,802
 different stocks). Same code, weeks, backtest and bootstrap at every size. Average CE over the four investors:
 
 | Universe | Markowitz (equal returns) | DeepPPP | **Certified (ours)** | Ours − Markowitz | Ours − DeepPPP |
@@ -357,12 +364,116 @@ encoders as ranker inputs; a capacity sweep; a PPO baseline; a chart-image CNN; 
 
 ## 17. Reproducing
 
+The code follows the CS230 layout (README): an experiment is a directory with a `params.json`;
+`experiments/base_model/params.json` is the final configuration (identical to run 05's).
+
 ```bash
-# cs230-dv (run 04): from cs230-dv/, about 25 minutes on CPU
-PYTHONPATH=src .venv/bin/python -m cs230_baselines --ranker --ranker-ablations --published
+# cs230-dv (37 stocks, runs 04/05): from cs230-dv/, about 25-30 minutes on CPU
+.venv/bin/python train.py --model_dir experiments/base_model
+.venv/bin/python evaluate.py --model_dir experiments/base_model --split val    # tables in experiments/base_model/val/
 # 500-stock panel: from the main repo root, after its pipeline has built data/processed/panel/panel.npz
-PYTHONPATH=src:cs230-dv/src .venv/bin/python cs230-dv/scripts/run_on_main_panel.py OUT_DIR --seeds 3
+PYTHONPATH=src:cs230-dv/src .venv/bin/python cs230-dv/scripts/main_panel/run_on_main_panel.py OUT_DIR --seeds 3
 # other universe sizes: --top-n 100, or build a 1000-stock panel and pass it
-PYTHONPATH=src .venv/bin/python cs230-dv/scripts/build_panel_n.py 1000 data/processed/panel/panel_1000.npz
-PYTHONPATH=src:cs230-dv/src .venv/bin/python cs230-dv/scripts/run_on_main_panel.py OUT_DIR --panel data/processed/panel/panel_1000.npz
+PYTHONPATH=src .venv/bin/python cs230-dv/scripts/main_panel/build_panel_n.py 1000 data/processed/panel/panel_1000.npz
+PYTHONPATH=src:cs230-dv/src .venv/bin/python cs230-dv/scripts/main_panel/run_on_main_panel.py OUT_DIR \
+    --panel data/processed/panel/panel_1000.npz
 ```
+
+The restructuring into this layout (package `cs230_baselines` → `portfolio_ranker`, 2026-11-30) changed no
+number: train → save → load → evaluate reproduces the previous code's tables bit for bit on synthetic data
+(`tests/test_golden.py`) and on a short real-data run. Earlier runs' `run.json` files record the old
+`python -m cs230_baselines ...` commands.
+
+## 18. Review, corrected protocol and v2 (2026-11-30)
+
+### 18.1 Is the idea new? (literature search, Nov 2026)
+
+| Idea | Closest prior work | Verdict |
+|---|---|---|
+| FinBERT news sentiment + LSTM/GRU forecasts -> portfolio | FinBERT-LSTM (arXiv 2211.07392); Jiang & Zeng 2023 (2306.02136); many FNSPID follow-ups | Not new |
+| + earnings reports / filings | Earnings-day multimodal LSTM/Transformer with FinBERT (2605.25894); 10-K/10-Q text in deep RL portfolios (2412.17293); LLM newsflow portfolios (Guo & Hauptmann, EMNLP 2024 industry; 2407.18103) | Not new |
+| One network for many investors' goals | DeepPPP (Simon et al., Management Science 2025): risk aversion as a regularizer; preference-conditioned PPO with FiLM (2609.02677); quantile-targeted policies (2510.19271) | Exists; consistency across investors is measured after the fact, never guaranteed |
+| Conformal control of trading losses | Regime-weighted conformal risk control for portfolio VaR (2602.03903); temporal conformal prediction (2507.05470) | Exists for one portfolio; not coupled across investors |
+| Learned covariance / decision-focused risk | DFL covariance for the minimum-variance portfolio (2508.10776); end-to-end covariance cleaning (2507.01918) | Exists for one investor |
+
+The original plan (forecast prices from news, earnings and the goal, then optimize) is not new on its own. What
+remains new is **C1 + C2 on executed portfolios** (§5): no work found guarantees that a more cautious investor never
+holds more, or couples loss-limit control across investors to keep that order. v2 therefore keeps the certified
+policy as the contribution and makes the deep learning do what it can do on this data: forecast risk (and, weakly,
+returns) from prices, news and earnings, pooled over 500-1000 stocks.
+
+### 18.2 What the review found in the earlier results
+
+1. **The learned part added nothing measurable.** The policy has 626 parameters, walk-forward picks 1 epoch, and
+   on 37 stocks the untrained structure beats the trained ranker (average CE -1.0 vs -2.1 %/yr, run 05), which
+   trails Markowitz + HAR (-0.6). The 500/1000-stock gains come from the structure (cost-aware mix, Merton-scaled
+   exposure that is cut in turbulent markets), not from training.
+2. **Weak 500-stock baseline.** §11-§13 compare with Ledoit-Wolf Markowitz. The main repo's stronger GRU-news risk
+   baseline (`plugin_gru_news_risk`, average about -2.5 %/yr on the same weeks) was never paired-tested.
+3. **Published baselines were handicapped.** DeepPPP and DLPO were fully invested by construction, which explains
+   most of the "+79 %/yr vs DeepPPP" for gamma = 35; DLPO ignored exclusions; their training charged turnover
+   against last week's target weights instead of drifted holdings.
+4. **Holiday weeks.** Holding was a fixed 5 trading days, but 126 of the 728 panel weeks (17%) are followed by a
+   4-day week (one by a 3-day week). The day after the next decision was counted in two weeks, and its price move
+   leaked into the next decision's holdings. This affected every strategy in both pipelines (main repo
+   `src/common.py:46-49`, unchanged since it is the main repo's code).
+5. **Walk-forward look-ahead.** Folds 2014-2017 used the 2010-2018 mean return (which drives the base QP), HAR
+   fits and cross-fitting that included later years.
+6. **In-sample "dev" loss.** The final certified model trains on 2005-2018 and was "scored" on 2018.
+7. **Panel decisions used next week's cash rate**, and the panel runs early-stopped on 2018 rather than walk-forward.
+8. **The original signals never reached the ranker.** `use_news` was off everywhere, the ranker's inputs were
+   fixed to price features, and EDGAR was used only to classify tickers.
+9. **77 validation weeks, examined many times**, with March 2020 dominating the cautious investors' results.
+
+### 18.3 Fixes in the 37-stock pipeline
+
+| Fix | Where | Effect on the golden synthetic run |
+|---|---|---|
+| Hold until the next decision date (4 days in holiday weeks) | `data/features.py:holding_days`, `evaluation/backtest.py`, `data/weeks.py`, SPY ratio | none (no holidays in the synthetic calendar); `tests/test_backtest.py` |
+| DeepPPP + cash, DLPO + cash (per investor, utility, exclusions); turnover on drifted holdings | `model/published.py`, `training/published.py`, `strategies/published.py` | new rows; DeepPPP/DLPO as published move slightly |
+| Strict walk-forward: each fold rebuilt from earlier years (mean return, HAR, cross-fitting; boundary week purged) | `training/weeks.py:strict_fold`, `WalkForwardParams.strict` | certified rows change |
+| Fit-on-2018 losses reported as `fit_loss_2018_in_sample/...` | `training/ranker.py`, `cli/train.py` | new column `dev_in_sample` |
+
+All baselines and forecaster tables of the golden run are unchanged (`tests/golden/SOURCE_COMMIT`).
+
+### 18.4 v2 on the panel (`src/portfolio_ranker/panel/`)
+
+Self-contained (reads the main repo's `panel.npz`, does not import its code); commands in `RUN_ON_PC.md`.
+
+| Part | What | Why |
+|---|---|---|
+| Earnings (`panel/earnings.py`) | 8-K item 2.02 dates from `submissions.zip` (after 16:00 New York -> next day); SUE from XBRL EPS as first reported (Q4 = annual - Q1..Q3), usable after the filing | Post-earnings drift and the volatility around announcements are among the best documented weekly effects; point in time by construction |
+| News (`panel/features.py`) | FinBERT 5-day sentiment, sentiment surprise, abnormal news volume; market-wide sentiment and volume | News volume predicts volatility; sentiment is the original idea |
+| Deep forecasters (`panel/forecast.py`) | GRU over 60 days of prices, volume and news + static features (about 40k parameters); risk (QLIKE on realized variance) and return (listwise IC loss); refit every year, 3 seeds | Capacity where data is plentiful (350k-700k stock-weeks). Every forecast is out of sample, including the policy's training weeks |
+| Certified ranker v2 (`panel/policy.py`) | Same network and guarantees; new inputs only in the shared-mix tilt (deep return forecast, news, earnings) and the family-wide exposure head (market news, earnings season); deep risk in Sigma; risk-miss signal on the panel; loss-averse families in training | C1/C2 hold for any inputs (§5) |
+| Baselines (`panel/baselines.py`) | Cost-aware Markowitz with Ledoit-Wolf / HAR / deep risk, and **+ deep returns** (mu_i = mu + IC_prev sigma_i z_i), SPY + cash, cash; DeepPPP as published and + cash on the same features | The comparison that matters is against Markowitz with the same forecasts |
+| Backtest (`panel/backtest.py`) | Holding until the next decision; cash rate known at the decision; leavers sold; kappa in U; optional 25 bp cost beyond the 500 most traded stocks | Fixes 18.2 (4), (7) |
+
+Overfitting controls: the policy stays low-capacity (760 parameters, of which 19 in the linear tilt over 18 stock
+features); forecasters are small (about 40k parameters), early-stopped on the previous year, 3-seed ensembles; market features are standardized with earlier
+years only; walk-forward can choose 0 epochs; no setting is tuned on 2019-2020.
+
+### 18.5 Protocol
+
+- **Development:** rolling origin over 2015-01 to 2020-06 (286 weeks instead of 77). Each January: walk-forward on
+  the 3 previous years, train on everything before, decide the year's weeks; holdings and controllers continue
+  across years. Per-year CE shows whether a result is only March 2020.
+- **Test:** 2021-01 to 2023-11, once, after `experiments/PREREGISTERED.md` is committed.
+- **Primary comparison:** certified v2 minus Markowitz + deep risk + deep returns, average CE over 7 investors;
+  Holm-adjusted per-investor tests.
+- **Leakage tests** (`tests/test_panel.py`): shocking every return, news item and earnings event after a cutoff
+  changes no feature on or before it (checked to fail when a one-day leak is injected); year statistics and
+  market standardization use earlier years only.
+
+### 18.6 Results
+
+Pending: the real-data runs (`RUN_ON_PC.md` §2-5) write `experiments/v2_dev_500/`, `v2_dev_1000/` and
+`v2_dev_1000_cost25/`. Only synthetic runs have been made so far (they show the code runs; never report them).
+
+### 18.7 Limits that remain
+
+- Survivor-biased universe (FNSPID prices; EDGAR's current tickers only), crash days with |log return| > 1 set
+  to 0 in the main repo's panel.
+- XBRL EPS is not split-adjusted (SUE is clipped to +-10); 8-K item 2.02 exists from 2004 on.
+- No exclusion (ESG) investor on the panel (no sector tags); DLPO is not run on the panel (fixed asset list).
+- The main repo's own tables still use its fixed 5-day holding period.
