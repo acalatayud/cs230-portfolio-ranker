@@ -17,7 +17,7 @@ from cs230_baselines.features import (
 
 def test_splits_are_ordered_and_disjoint(dataset):
     rows, _ = dataset
-    order = ["train", "dev", "val", "test"]
+    order = ["pretrain", "train", "dev", "val", "test"]
     spans = {s: (rows.loc[rows.split == s, "date"].min(), rows.loc[rows.split == s, "date"].max()) for s in order}
     for a, b in zip(order, order[1:], strict=False):
         assert spans[a][1] < spans[b][0], f"{a} overlaps {b}"

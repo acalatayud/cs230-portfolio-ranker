@@ -17,7 +17,18 @@ from torch import nn
 from ..config import COST, HORIZON, MAX_W
 from ..covariance import full_covariance
 from ..goals import GOALS, LOSS_AVERSION, Goal, is_excluded, more_cautious
-from .data import MARKET_COLS, STOCK_COLS, TRAIN_GAMMAS, WeekData, excluded_mask, stock_inputs
+from .base import BaseQP
+from .data import (
+    MARKET_COLS,
+    STOCK_COLS,
+    TRAIN_GAMMAS,
+    WeekData,
+    base_mix,
+    drift_holdings,
+    excluded_mask,
+    risk_miss_value,
+    stock_inputs,
+)
 from .model import EPS, _zero, week_utility
 
 log = logging.getLogger(__name__)
@@ -39,51 +50,77 @@ def cap_renorm(q: torch.Tensor, cap: float, iters: int = 20) -> torch.Tensor:
     return q
 
 
+F_BOUND = 1.5                           # market adjustment of exposure limited to exp(+-1.5)
+
+
 class CertifiedPolicy(nn.Module):
+    """mix_arch "linear": stock scores = log(base mix) + linear(features) (generalizes best on noisy
+    returns); "attention": per-stock MLP + self-attention across stocks."""
+
     def __init__(self, n_stock_features: int, n_market: int, d: int = 32, heads: int = 4, dropout: float = 0.2,
-                 band_mix: float = 0.01, band_exposure: float = 0.02):
+                 band_mix: float = 0.01, band_exposure: float = 0.02, mix_arch: str = "linear"):
         super().__init__()
-        self.enc = nn.Linear(n_stock_features + 1, d)
-        self.drop = nn.Dropout(dropout)
-        self.norm = nn.LayerNorm(d)
-        self.attn = nn.MultiheadAttention(d, heads, batch_first=True)
-        self.head = nn.Sequential(nn.LayerNorm(d), nn.Linear(d, d), nn.ReLU(), _zero(nn.Linear(d, 1)))
-        self.expo = nn.Sequential(nn.Linear(n_market + 1, d), nn.ReLU(), _zero(nn.Linear(d, 3)))
-        self.band = nn.Sequential(nn.Linear(n_market + 1, d), nn.ReLU(), _zero(nn.Linear(d, 2)))
+        self.mix_arch = mix_arch
+        if mix_arch == "linear":
+            self.lin = _zero(nn.Linear(n_stock_features, 1))
+        else:
+            self.enc = nn.Linear(n_stock_features + 1, d)
+            self.drop = nn.Dropout(dropout)
+            self.norm = nn.LayerNorm(d)
+            self.attn = nn.MultiheadAttention(d, heads, batch_first=True)
+            self.head = nn.Sequential(nn.LayerNorm(d), nn.Linear(d, d), nn.ReLU(), _zero(nn.Linear(d, 1)))
+        self.expo = nn.Sequential(nn.Linear(n_market + 2, d), nn.ReLU(), _zero(nn.Linear(d, 3)))
+        self.band = nn.Sequential(nn.Linear(n_market + 2, d), nn.ReLU(), _zero(nn.Linear(d, 2)))
         self.band_scale = (band_mix, band_exposure)
 
     def mix(self, z, x_mix, allowed, cap):
         """Target stock mix (B,N): sums to 1, weights <= cap."""
         lx = torch.log(x_mix + EPS)
-        e = self.drop(torch.relu(self.enc(torch.cat([z, lx[..., None] / 10], -1))))
-        q = self.norm(e)
-        att, _ = self.attn(q, q, q, key_padding_mask=~allowed, need_weights=False)
-        s = (lx + self.head(e + att).squeeze(-1)).masked_fill(~allowed, float("-inf"))
-        return cap_renorm(torch.softmax(s, -1), cap)
+        if self.mix_arch == "linear":
+            s = lx + self.lin(z).squeeze(-1)
+        else:
+            e = self.drop(torch.relu(self.enc(torch.cat([z, lx[..., None] / 10], -1))))
+            q = self.norm(e)
+            att, _ = self.attn(q, q, q, key_padding_mask=~allowed, need_weights=False)
+            s = lx + self.head(e + att).squeeze(-1)
+        return cap_renorm(torch.softmax(s.masked_fill(~allowed, float("-inf")), -1), cap)
 
-    def exposure(self, m, rho, gamma, kappa):
+    def _market(self, m, rho, miss):
+        miss = torch.zeros_like(rho) if miss is None else miss
+        return torch.cat([m, torch.log(rho)[:, None], miss[:, None]], -1)
+
+    def exposure(self, m, rho, gamma, kappa, miss=None):
         """Target exposure (B,G), non-increasing in gamma and kappa."""
-        f, c, k = self.expo(torch.cat([m, torch.log(rho)[:, None]], -1)).unbind(-1)
+        f, c, k = self.expo(self._market(m, rho, miss)).unbind(-1)
+        f = F_BOUND * torch.tanh(f / F_BOUND)
         a = nn.functional.softplus(c + _SP1)                 # > 0, starts at 1 (Merton)
         s = 0.5 * nn.functional.softplus(k + _SP1)
         e = rho[:, None] * gamma ** (-a[:, None]) * torch.exp(f[:, None] - s[:, None] * kappa * 5)
         return torch.clamp(e, max=1.0)
 
-    def bands(self, m, rho):
-        out = nn.functional.softplus(self.band(torch.cat([m, torch.log(rho)[:, None]], -1)) + _SP1)
+    def bands(self, m, rho, miss=None):
+        out = nn.functional.softplus(self.band(self._market(m, rho, miss)) + _SP1)
         return self.band_scale[0] * out[:, 0], self.band_scale[1] * out[:, 1]
 
 
 def family_step(model: CertifiedPolicy, z, m, x_mix, allowed, cov, mu_excess, p_prev, x_prev, gamma, kappa,
-                use_band: bool = True, cap: float = MAX_W):
-    """One week for B families of G investors; returns executed mix, exposures, target mix, target exposure."""
+                use_band: bool = True, cap: float = MAX_W, miss=None, miss_input: bool = True,
+                miss_rule: float = 0.0):
+    """One week for B families of G investors; returns executed mix, exposures, target mix, target exposure.
+    cov: (B, N, N) covariance, or a function returning the (B,) variance of a (B, N) mix (factor form).
+    miss (B,): risk-miss signal, log(realized / predicted variance) of the base mix over past weeks; it is a
+    network input if miss_input, and scales every exposure by exp(-miss_rule * miss) (same factor for the
+    whole family, so the order of exposures is kept)."""
     p_t = model.mix(z, x_mix, allowed, cap)
-    var = torch.einsum("bn,bnm,bm->b", p_t, cov, p_t).clamp(min=1e-10)
+    var = (cov(p_t) if callable(cov) else torch.einsum("bn,bnm,bm->b", p_t, cov, p_t)).clamp(min=1e-10)
     rho = (mu_excess / var).clamp(min=1e-3, max=1e3)
-    e = model.exposure(m, rho, gamma, kappa)
+    m_in = miss if miss_input else None
+    e = model.exposure(m, rho, gamma, kappa, m_in)
+    if miss is not None and miss_rule:
+        e = torch.clamp(e * torch.exp(-miss_rule * miss)[:, None], max=1.0)
     if not use_band:
         return p_t, e, p_t, e
-    b_mix, b_exp = model.bands(m, rho)
+    b_mix, b_exp = model.bands(m, rho, m_in)
     has_prev = (p_prev.sum(1, keepdim=True) > 0).to(p_t.dtype)
     q = torch.minimum(torch.maximum(p_prev * allowed, p_t - b_mix[:, None]), p_t + b_mix[:, None])
     q = torch.where(allowed, q, torch.zeros_like(q))
@@ -121,6 +158,11 @@ class CertifiedConfig:
     p_start_invested: float = 0.5
     controller_eta: float = 1.0
     use_controller: bool = True
+    mix_arch: str = "linear"
+    use_miss: bool = True                   # risk-miss signal as an input to exposure and bands
+    miss_rule: float = 0.0                  # fixed exposure scaling (realized / predicted variance)^-miss_rule
+    cost_aware_mix: bool = True             # shared mix from the cost-aware Markowitz path (else cost-free)
+    keep_last: bool = False                 # keep the final epoch (no early stopping), for fixed-length training
 
 
 def _tensors(d: WeekData) -> dict[str, torch.Tensor]:
@@ -128,6 +170,8 @@ def _tensors(d: WeekData) -> dict[str, torch.Tensor]:
     t["valid"] = torch.from_numpy(d.valid)
     t["esg"] = torch.from_numpy(excluded_mask(next(g for g in GOALS if g.excluded), d.tickers))
     t["mu_excess"] = torch.from_numpy(d.mu_excess.astype(np.float32))
+    t["miss"] = torch.from_numpy(np.asarray(d.miss, dtype=np.float32))
+    t["base_ca"] = torch.from_numpy(np.ascontiguousarray(d.base_ca))
     return t
 
 
@@ -145,15 +189,17 @@ def family_rollout(model, T, starts, K, excl, kappa, invested, cfg: CertifiedCon
     kap = kappa[:, None].expand(B, G)
     allowed0 = T["valid"][starts] & ~(excl[:, None] & T["esg"][None])
     inv = invested[:, None]
-    p = _base_mix(T["base"][starts, REF_GAMMA_INDEX], allowed0) * inv
+    ref = (lambda t: T["base_ca"][t]) if cfg.cost_aware_mix else (lambda t: T["base"][t, REF_GAMMA_INDEX])
+    p = _base_mix(ref(starts), allowed0) * inv
     x = T["base"][starts].sum(-1) * inv
     U_all, dev_all = [], []
     for k in range(K):
         t = starts + k
         allowed = T["valid"][t] & ~(excl[:, None] & T["esg"][None])
-        x_mix = _base_mix(T["base"][t, REF_GAMMA_INDEX], allowed)
+        x_mix = _base_mix(ref(t), allowed)
         p_new, x_new, p_t, _ = family_step(model, T["z"][t], T["m"][t], x_mix, allowed, T["cov"][t],
-                                           T["mu_excess"][t], p, x, gam, kap, cfg.use_band)
+                                           T["mu_excess"][t], p, x, gam, kap, cfg.use_band, miss=T["miss"][t],
+                                           miss_input=cfg.use_miss, miss_rule=cfg.miss_rule)
         h = (x[:, :, None] * p[:, None, :]).reshape(B * G, -1)
         w = (x_new[:, :, None] * p_new[:, None, :]).reshape(B * G, -1)
         r = T["r"][t].repeat_interleave(G, 0)
@@ -186,7 +232,8 @@ def train_certified(train: WeekData, dev: WeekData, cfg: CertifiedConfig, seed: 
     torch.manual_seed(seed)
     rng = np.random.default_rng(seed)
     T, D = _tensors(train), _tensors(dev)
-    model = CertifiedPolicy(len(STOCK_COLS) + 1, T["m"].shape[1], d=cfg.hidden, dropout=cfg.dropout)
+    model = CertifiedPolicy(len(STOCK_COLS) + 1, T["m"].shape[1], d=cfg.hidden, dropout=cfg.dropout,
+                            mix_arch=cfg.mix_arch)
     policy = [p for n, p in model.named_parameters() if n.split(".")[0] in ("expo", "band")]
     rest = [p for n, p in model.named_parameters() if n.split(".")[0] not in ("expo", "band")]
     opt = torch.optim.Adam([{"params": rest}, {"params": policy, "lr": cfg.lr * cfg.policy_lr_mult}],
@@ -219,9 +266,10 @@ def train_certified(train: WeekData, dev: WeekData, cfg: CertifiedConfig, seed: 
             best_state = {k: v.clone() for k, v in model.state_dict().items()}
         else:
             bad += 1
-            if bad >= cfg.patience:
+            if bad >= cfg.patience and not cfg.keep_last:
                 break
-    model.load_state_dict(best_state)
+    if not cfg.keep_last:
+        model.load_state_dict(best_state)
     log.info("[certified] seed %d: %d epochs, best dev loss %.4f (untrained %.4f)", seed, epoch, best, start["loss"])
     return model.eval(), history
 
@@ -260,10 +308,21 @@ class CertifiedRankerStrategy:
     goal_aware = True
 
     def __init__(self, name: str, models: list[CertifiedPolicy], tickers: list[str], mu_market: float,
-                 cfg: CertifiedConfig, qp, cov_cache: dict, goals: list[Goal]):
+                 cfg: CertifiedConfig, qp, cov_cache: dict, goals: list[Goal], miss_history=None,
+                 ca_start: np.ndarray | None = None):
+        """miss_history: (pv, rv) of the base mix for the weeks before the evaluation split;
+        ca_start: holdings of the cost-aware base path at the start of the evaluation split."""
         self.name, self.models, self.tickers, self.mu_market, self.cfg = name, models, tickers, mu_market, cfg
         self.qp, self.cov_cache, self.goals = qp, cov_cache, goals
         self.families: dict = {}
+        pv, rv = miss_history if miss_history is not None else ([], [])
+        self.pv, self.rv = list(pv), list(rv)
+        self.last_mix = None                                # (date, base mix) for the realized variance
+        self.miss_cache: dict = {}
+        self.ca_qp = BaseQP(len(tickers), cost=COST)
+        self.ca_h = np.zeros(len(tickers)) if ca_start is None else np.asarray(ca_start, dtype=float)
+        self.ca_last = None                                 # (date, cost-aware weights, cash return)
+        self.ca_cache: dict = {}
 
     def _family(self, goal: Goal) -> _Family:
         key = tuple(sorted(goal.excluded))
@@ -303,8 +362,12 @@ class CertifiedRankerStrategy:
             self.cov_cache[d] = full_covariance(close, pd.Series(sig, index=self.tickers), self.tickers)
         cov = self.cov_cache[d]
         ref = TRAIN_GAMMAS[REF_GAMMA_INDEX]
-        base = self.qp.solve(cov, self.mu_market, ctx["cash_ret"], ref, MAX_W * valid.astype(float), key=(d, ref))
+        if self.cfg.cost_aware_mix:
+            base = self._cost_aware(d, close, cov, valid, ctx["cash_ret"])
+        else:
+            base = self.qp.solve(cov, self.mu_market, ctx["cash_ret"], ref, MAX_W * valid.astype(float), key=(d, ref))
         allowed = valid & ~np.array([is_excluded(t, fam.goals[0]) for t in self.tickers])
+        miss = self._risk_miss(d, close, base_mix(base, valid), cov)
         t = lambda a, dt=torch.float32: torch.as_tensor(np.array(a), dtype=dt)[None]   # noqa: E731
         x_mix = _base_mix(t(base), t(allowed, torch.bool))
         gam = t([g.risk_aversion for g in fam.goals])
@@ -314,7 +377,9 @@ class CertifiedRankerStrategy:
             for model in self.models:
                 p, x, _, _ = family_step(model, t(z), t(pred[MARKET_COLS].iloc[0].to_numpy(float)), x_mix,
                                          t(allowed, torch.bool), t(cov), t(self.mu_market - ctx["cash_ret"])[0:1],
-                                         t(p_prev), t(x_prev), gam, kap, self.cfg.use_band)
+                                         t(p_prev), t(x_prev), gam, kap, self.cfg.use_band,
+                                         miss=t(miss)[0:1], miss_input=self.cfg.use_miss,
+                                         miss_rule=self.cfg.miss_rule)
                 ps.append(p[0].numpy())
                 xs.append(x[0].numpy())
         p, x = np.mean(ps, axis=0), np.mean(xs, axis=0)    # seed average keeps the order
@@ -327,4 +392,34 @@ class CertifiedRankerStrategy:
             w["CASH"] = max(1.0 - float(w.sum()), 0.0)
             fam.cache[(g.name, d)] = w
         fam.last = (d, p, x, float(ctx["cash_ret"]))
+
+    def _cost_aware(self, d, close, cov, valid, cash_ret) -> np.ndarray:
+        """The cost-aware Markowitz (gamma = 9) portfolio at date d, along its own holdings path."""
+        if d in self.ca_cache:
+            return self.ca_cache[d]
+        if self.ca_last is not None:
+            d0, x0, cash0 = self.ca_last
+            pos0 = close.index.get_loc(d0)
+            r = close[self.tickers].iloc[pos0:pos0 + HORIZON + 1].ffill().pct_change().iloc[1:].fillna(0.0).to_numpy()
+            self.ca_h = drift_holdings(x0, r, np.full(len(r), cash0 / HORIZON))
+        x = self.ca_qp.solve(cov, self.mu_market, cash_ret, TRAIN_GAMMAS[REF_GAMMA_INDEX],
+                             MAX_W * valid.astype(float), h=self.ca_h * valid)
+        self.ca_last = (d, x, float(cash_ret))
+        self.ca_cache[d] = x
+        return x
+
+    def _risk_miss(self, d, close, mix: np.ndarray, cov: np.ndarray) -> float:
+        """Signal at date d, from the base mix's past predicted and realized variance (shared by families)."""
+        if d in self.miss_cache:
+            return self.miss_cache[d]
+        if self.last_mix is not None:
+            d0, mix0 = self.last_mix
+            pos0 = close.index.get_loc(d0)
+            r = close[self.tickers].iloc[pos0:pos0 + HORIZON + 1].ffill().pct_change().iloc[1:].fillna(0.0)
+            self.rv.append(float(((r.to_numpy() @ mix0) ** 2).sum()))
+        value = risk_miss_value(self.pv[:-1], self.rv[:-1])      # weeks t-2 and earlier, as in training
+        self.pv.append(float(mix @ cov @ mix))
+        self.last_mix = (d, mix)
+        self.miss_cache[d] = value
+        return value
 

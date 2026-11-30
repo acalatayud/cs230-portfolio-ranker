@@ -44,6 +44,7 @@ log = logging.getLogger(__name__)
 ENSEMBLE = "Ensemble"
 MAIN = "Markowitz + HAR risk (main baseline)"
 FIT_SPLITS = ["train", "train_dev", "dev"]
+HISTORY = "pretrain"                     # 2005-2009: extra history for the risk model and the ranker only
 ZERO = ZeroForecast.name
 
 
@@ -88,7 +89,8 @@ def prepare_data(close: pd.DataFrame, volume: pd.DataFrame, fred: pd.DataFrame,
     rows = normalize(rows, MARKET_FEATURES + RISK_FEATURES)
     price_cols = [f"{c}_cs" for c in TAB_FEATURES] + [f"{c}_z" for c in MARKET_FEATURES]
     ds = Dataset(rows=rows, daily=daily,
-                 parts={s: rows[rows["split"] == s].reset_index(drop=True) for s in FIT_SPLITS + [eval_split]},
+                 parts={s: rows[rows["split"] == s].reset_index(drop=True)
+                        for s in [HISTORY] + FIT_SPLITS + [eval_split]},
                  eval_split=eval_split, price_cols=price_cols,
                  news_cols=price_cols + [f"{c}_cs" for c in NEWS_FEATURES],
                  risk_cols=[f"{c}_z" for c in RISK_FEATURES])
@@ -107,11 +109,11 @@ class RiskResult:
 
 def fit_risk_model(ds: Dataset) -> RiskResult:
     log.info("[risk] HAR risk model")
-    risk = RiskForecast(ds.risk_cols).fit(ds.train)
+    risk = RiskForecast(ds.risk_cols).fit(pd.concat([ds.parts[HISTORY], ds.train], ignore_index=True))
     diag = [{"model": risk.name, "split": s, **risk_metrics(ds.parts[s], risk.predict(ds.parts[s]))}
             for s in FIT_SPLITS]
     risk_dev = risk_metrics(ds.dev, risk.predict(ds.dev))
-    sigma_ev = risk.fit(ds.full).predict(ds.ev)
+    sigma_ev = risk.fit(pd.concat([ds.parts[HISTORY], ds.full], ignore_index=True)).predict(ds.ev)
     diag.append({"model": risk.name, "split": ds.eval_split, **risk_metrics(ds.ev, sigma_ev)})
     table = pd.DataFrame([
         {"risk_model": risk.name, **{f"dev_{k}": v for k, v in risk_dev.items()},
@@ -236,11 +238,9 @@ ABLATIONS = {
     "Ranker, no consistency loss": {"consistency_weight": 0.0},
     "Ranker, no trade band or cap": {"use_gate": False, "max_turnover": None},
 }
-CERTIFIED_ABLATIONS = {
-    "Certified ranker, no loss-limit controller": {"use_controller": False},
-    "Certified ranker, no trade bands": {"use_band": False},
-    "Certified ranker, untrained (base mix, Merton exposure)": {"max_epochs": 0},
-}
+WF_YEARS = (2014, 2015, 2016, 2017, 2018)       # walk-forward: train before each year, score that year
+WF_EPOCHS = 12                                  # epochs scored per fold (0 = the untrained structure)
+CANDIDATES = {"learned": {}, "learned + risk-miss rule": {"miss_rule": 0.5}}
 
 
 @dataclass
@@ -249,6 +249,7 @@ class RankerResult:
     history: pd.DataFrame
     models: dict
     config: dict
+    selection: pd.DataFrame | None = None  # walk-forward scores of the certified ranker's candidates
 
 
 def cross_fitted_sigma(rows: pd.DataFrame, risk_cols: list[str], n_folds: int = 4) -> np.ndarray:
@@ -259,6 +260,56 @@ def cross_fitted_sigma(rows: pd.DataFrame, risk_cols: list[str], n_folds: int = 
         held = years.isin(block).to_numpy()
         out[held] = RiskForecast(risk_cols).fit(rows[~held]).predict(rows[held])
     return out
+
+
+def training_weeks(ds: Dataset, close: pd.DataFrame, rf: pd.Series):
+    """(tickers, training WeekData for 2005-2017, dev WeekData), cached on ds. Training weeks use
+    cross-fitted risk forecasts; the risk-miss signal runs across training and dev in order."""
+    if getattr(ds, "_weeks", None) is None:
+        from .ranker import BaseQP, build_weeks
+        from .ranker.data import attach_risk_miss
+        tickers = sorted(ds.rows["ticker"].unique())
+        fit_rows = (pd.concat([ds.parts[HISTORY], ds.train, ds.parts["train_dev"]])
+                    .sort_values(["date", "ticker"]).reset_index(drop=True))
+        log.info("[policies] cross-fitted risk forecasts and base portfolios for %d training weeks",
+                 fit_rows["date"].nunique())
+        qp = BaseQP(len(tickers))
+        train_w = build_weeks(fit_rows, cross_fitted_sigma(fit_rows, ds.risk_cols), close, rf, tickers,
+                              ds.mu_market, qp)
+        dev_w = build_weeks(ds.dev, RiskForecast(ds.risk_cols).fit(fit_rows).predict(ds.dev), close, rf, tickers,
+                            ds.mu_market, qp, h0=train_w.ca_end)
+        attach_risk_miss(train_w, dev_w)
+        ds._weeks = (tickers, train_w, dev_w)
+    return ds._weeks
+
+
+def walk_forward_select(all_w, cfg, seeds: int, years=WF_YEARS, epochs: int = WF_EPOCHS):
+    """For each candidate and year: train on the weeks before the year (fixed length), score every epoch on
+    that year simulated from cash. Returns (best candidate, best epoch count, per-fold scores)."""
+    from dataclasses import replace
+
+    from .ranker import train_certified
+    from .ranker.data import slice_weeks
+
+    rows = []
+    for name, overrides in CANDIDATES.items():
+        c = replace(cfg, **overrides, max_epochs=epochs, keep_last=True)
+        for year in years:
+            fit = slice_weeks(all_w, end=f"{year - 1}-12-31")
+            held = slice_weeks(all_w, f"{year}-01-01", f"{year}-12-31")
+            for seed in range(seeds):
+                _, hist = train_certified(fit, held, c, seed)
+                rows += [{"candidate": name, "year": year, "seed": seed, "epoch": h["epoch"], "loss": h["loss"]}
+                         for h in hist]
+            log.info("[walk-forward] %s, %d: loss by epoch %s", name, year,
+                     " ".join(f"{v:.3f}" for v in pd.DataFrame(rows[-len(hist) * seeds:])
+                              .groupby("epoch").loss.mean()))
+    table = pd.DataFrame(rows)
+    score = table.groupby(["candidate", "epoch"]).loss.mean()
+    best, epoch = score.idxmin()
+    log.info("[walk-forward] mean loss over %d years, by candidate and epoch:\n%s", len(years),
+             score.unstack("epoch").round(4).to_string())
+    return best, int(epoch), table
 
 
 def fit_ranker(ds: Dataset, close: pd.DataFrame, rf: pd.Series, goals: list[Goal], seeds: int = 3,
@@ -272,48 +323,44 @@ def fit_ranker(ds: Dataset, close: pd.DataFrame, rf: pd.Series, goals: list[Goal
         CertifiedRankerStrategy,
         RankerConfig,
         RankerStrategy,
-        build_weeks,
         train_certified,
         train_ranker,
     )
+    from .ranker.data import concat_weeks
 
-    tickers = sorted(ds.rows["ticker"].unique())
-    fit_rows = pd.concat([ds.train, ds.parts["train_dev"]]).sort_values(["date", "ticker"]).reset_index(drop=True)
-    log.info("[ranker] cross-fitted risk forecasts and base portfolios for %d training weeks",
-             fit_rows["date"].nunique())
-    qp = BaseQP(len(tickers))
-    train_w = build_weeks(fit_rows, cross_fitted_sigma(fit_rows, ds.risk_cols), close, rf, tickers,
-                          ds.mu_market, qp)
-    dev_sigma = RiskForecast(ds.risk_cols).fit(fit_rows).predict(ds.dev)
-    dev_w = build_weeks(ds.dev, dev_sigma, close, rf, tickers, ds.mu_market, qp)
-
+    tickers, train_w, dev_w = training_weeks(ds, close, rf)
+    history_pv_rv = (dev_w.pv, dev_w.rv)
     eval_qp, cov_cache = BaseQP(len(tickers)), {}
     strategies, history, models, configs = [], [], {}, {}
 
+    # certified ranker: candidate and number of epochs chosen by walk-forward over 2014-2018, then trained once
+    # on 2005-2018 for that many epochs (validation is never used to choose)
+    all_w = concat_weeks(train_w, dev_w)
     cfg = CertifiedConfig(max_epochs=max_epochs)
-    log.info("[ranker] training: %s", CERTIFIED)
-    nets = []
-    for seed in range(seeds):
-        net, hist = train_certified(train_w, dev_w, cfg, seed)
-        nets.append(net)
-        history += [{"variant": CERTIFIED, "seed": seed, **h} for h in hist]
-    models[CERTIFIED], configs[CERTIFIED] = nets, asdict(cfg)
-    strategies.append((CertifiedRankerStrategy(CERTIFIED, nets, tickers, ds.mu_market, cfg, eval_qp, cov_cache,
-                                               goals), ZERO))
-    for name, overrides in (CERTIFIED_ABLATIONS if ablations else {}).items():
-        acfg = replace(cfg, **overrides)
-        abl_nets = nets
-        if {"use_band", "max_epochs"} & set(overrides):
-            log.info("[ranker] training: %s", name)
-            abl_nets = []
+    best, epochs, selection = walk_forward_select(all_w, cfg, seeds, epochs=min(WF_EPOCHS, max_epochs))
+    final = replace(cfg, **CANDIDATES[best], max_epochs=epochs, keep_last=True)
+    log.info("[ranker] walk-forward choice: %s, %d epochs; training %s on 2005-2018", best, epochs, CERTIFIED)
+
+    def add(name, c, weeks=None, nets=None):
+        if nets is None:
+            nets = []
             for seed in range(seeds):
-                net, hist = train_certified(train_w, dev_w, acfg, seed)
-                abl_nets.append(net)
-                history += [{"variant": name, "seed": seed, **h} for h in hist]
-            models[name] = abl_nets
-        configs[name] = asdict(acfg)
-        strategies.append((CertifiedRankerStrategy(name, abl_nets, tickers, ds.mu_market, acfg, eval_qp, cov_cache,
-                                                   goals), ZERO))
+                net, hist = train_certified(weeks, dev_w, c, seed)
+                nets.append(net)
+                history.extend({"variant": name, "seed": seed, **h} for h in hist)
+        models[name], configs[name] = nets, asdict(c)
+        strategies.append((CertifiedRankerStrategy(name, nets, tickers, ds.mu_market, c, eval_qp, cov_cache,
+                                                   goals, history_pv_rv, ca_start=dev_w.ca_end), ZERO))
+        return nets
+
+    nets = add(CERTIFIED, final, all_w)
+    if ablations:
+        add("Certified ranker, no loss-limit controller", replace(final, use_controller=False), nets=nets)
+        add("Certified ranker, no trade bands", replace(final, use_band=False), all_w)
+        add("Certified ranker, cost-free stock mix (previous)", replace(final, cost_aware_mix=False), all_w)
+        add("Certified ranker, early-stopped on 2018 (previous protocol)", cfg, train_w)
+        add("Certified ranker, untrained", replace(cfg, max_epochs=0), train_w)
+        add("Certified ranker, untrained + risk-miss rule", replace(cfg, max_epochs=0, miss_rule=0.5), train_w)
 
     variants = {RANKER: {}, **(ABLATIONS if ablations else {})}
     for name, overrides in variants.items():
@@ -326,7 +373,15 @@ def fit_ranker(ds: Dataset, close: pd.DataFrame, rf: pd.Series, goals: list[Goal
             history += [{"variant": name, "seed": seed, **h} for h in hist]
         models[name], configs[name] = nets, asdict(cfg)
         strategies.append((RankerStrategy(name, nets, tickers, ds.mu_market, cfg, eval_qp, cov_cache), ZERO))
-    return RankerResult(strategies, pd.DataFrame(history), models, configs)
+    return RankerResult(strategies, pd.DataFrame(history), models, configs, selection)
+
+
+def fit_published_baselines(ds: Dataset, close: pd.DataFrame, rf: pd.Series, goals: list[Goal],
+                            seeds: int = 3) -> list:
+    """DeepPPP and DLPO (published.py), trained on the same weeks as the ranker."""
+    from .published import fit_published
+    _, train_w, dev_w = training_weeks(ds, close, rf)
+    return [(s, ZERO) for s in fit_published(train_w, dev_w, close, goals, seeds)]
 
 
 # 6) backtests ------------------------------------------------------------------------------------
@@ -354,6 +409,8 @@ class Comparison:
     deltas: pd.DataFrame      # vs. the main baseline, 95% intervals
     summary: pd.DataFrame
     reference: str | None
+    vs_ours: pd.DataFrame | None = None   # certified ranker minus every other strategy, 95% intervals
+    weekly: pd.DataFrame | None = None    # weekly records of every strategy and goal
 
 
 def compare(per_goal: pd.DataFrame, weekly: pd.DataFrame, returns: ReturnResult, goals: list[Goal],
@@ -363,19 +420,26 @@ def compare(per_goal: pd.DataFrame, weekly: pd.DataFrame, returns: ReturnResult,
     ce = (100 * per_goal.pivot(index="strategy", columns="goal", values="CE_return")).reindex(index=order,
                                                                                               columns=goal_names)
     ref = MAIN if MAIN in order else None
-    deltas = []
-    if ref:
-        for s in order:
-            for g in goal_names:
-                u = weekly[(weekly["strategy"] == s) & (weekly["goal"] == g)].sort_values("date")["U"]
-                u0 = weekly[(weekly["strategy"] == ref) & (weekly["goal"] == g)].sort_values("date")["U"]
-                d, lo, hi = block_bootstrap_diff(u.to_numpy(), u0.to_numpy())
-                deltas.append({"strategy": s, "goal": g, "dCE_pct": 100 * d, "lo95_pct": 100 * lo,
-                               "hi95_pct": 100 * hi, "significant": lo > 0 or hi < 0})
+
+    def paired(a, b):
+        """CE of strategy a minus strategy b per goal, paired 4-week block bootstrap."""
+        rows = []
+        for g in goal_names:
+            ua = weekly[(weekly["strategy"] == a) & (weekly["goal"] == g)].sort_values("date")["U"]
+            ub = weekly[(weekly["strategy"] == b) & (weekly["goal"] == g)].sort_values("date")["U"]
+            d, lo, hi = block_bootstrap_diff(ua.to_numpy(), ub.to_numpy())
+            rows.append({"goal": g, "dCE_pct": 100 * d, "lo95_pct": 100 * lo, "hi95_pct": 100 * hi,
+                         "significant": lo > 0 or hi < 0})
+        return rows
+
+    deltas = [{"strategy": s, **r} for s in order for r in paired(s, ref)] if ref else []
+    vs_ours = ([{"other": s, **r} for s in order if s != CERTIFIED for r in paired(CERTIFIED, s)]
+               if CERTIFIED in order else [])
     summary = (per_goal.groupby(["strategy", "forecaster", "goal_aware"], sort=False)
                [["CE_return", "ann_return", "ann_vol", "sharpe", "max_drawdown", "turnover", "invested",
                  "violation_rate"]].mean().reset_index())
     by_fc = returns.table.set_index("forecaster")
     summary.insert(3, "forecast_rank_IC", summary["forecaster"].map(by_fc[f"{eval_split}_rank_IC"]))
     summary.loc[summary["forecaster"] == ZERO, "forecast_rank_IC"] = np.nan
-    return Comparison(ce, pd.DataFrame(deltas), summary, ref)
+    return Comparison(ce, pd.DataFrame(deltas), summary, ref, pd.DataFrame(vs_ours) if vs_ours else None,
+                      weekly.drop(columns=["held"], errors="ignore"))

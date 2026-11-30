@@ -1,0 +1,291 @@
+# Experiments in cs230-dv (2026-11-10 to 2026-11-29)
+
+Every experiment run on `cs230-dv` (37 stocks) and on the main repo's 500-stock panel, with its result and
+where the numbers come from. Companion to the main repo's `EXPERIMENTS.md` (Agustin's experiments on the
+500-stock pipeline). The 2021–2023 test set has not been used.
+
+## How to read the numbers
+
+- **Investor score and CE.** Weekly `U = Σ_d R_d − γ/2 Σ_d R_d² − κ Σ_d max(−R_d, 0) − cost × turnover`;
+  CE = 52 × mean(U), in % per year. Cost 10 bp, at most 10% in one stock, cash earns the fed funds rate.
+- **Investors.** The milestone's γ = 3, 9, 18, 35; γ = 9 without tobacco and oil ("ESG"); γ = 5 and 26, never seen
+  in training (marked \*); a loss-averse γ = 9 investor (κ = 0.2 in run 01, 0.1 afterwards, as in the main repo).
+- **Splits.** History 2005–2009 (risk model and ranker only, from run 02), train 2010–2017 (a random 10% held out
+  as train-dev), dev 2018, validation 2019-01 to 2020-06 (77 weeks), test 2021–2023 (unused).
+- **Main baseline.** Markowitz with equal expected returns, HAR risk forecasts and the trading-cost term.
+- **Differences** are CE minus the main baseline in %/yr with 95% intervals from a paired 4-week block bootstrap
+  (2,000 resamples); `*` = interval excludes zero. Rankers are averages of 3 seeds.
+- **Files.** `experiments/<run>/` holds each run's tables (`ce_by_goal.csv`, `deltas.csv`, `per_goal.csv`, ...) and
+  its `run.json` (configuration, data and code fingerprints). Runs 01–03 used earlier code states; the code now
+  reproduces run 04.
+
+## 1. Summary
+
+| # | Question | Answer |
+|---|---|---|
+| 2 | Does cs230-dv reproduce the milestone setting? | Yes: cash 1.7%/yr; SPY + cash invests 100/58/29/15% (main repo code: 100/59/30/15) |
+| 3 | Are next-week returns predictable? | No: validation rank IC −0.001 to 0.003 for Ridge, GBT, LSTM, ensemble |
+| 3 | Is risk predictable? | Yes: HAR volatility rank IC 0.48 vs 0.43 for trailing volatility, QLIKE 0.62 vs 0.79 |
+| 3 | Bias, variance or mismatch? | Return models overfit noise; the risk model generalizes; rankers suffer mismatch between periods |
+| 4 | Does a goal-conditioned network with a consistency *penalty* work? | No: significantly worse than the baseline for 4 of 8 investors; 2.3% inconsistent weeks |
+| 5–6 | Can consistency and loss limits be *guaranteed*? | Yes, by construction (certified ranker): 0% inconsistent weeks vs 15–17.5% for Markowitz |
+| 6 | vs published deep-learning portfolios | Far better for cautious investors (γ=35: −11 vs −83 and −110 %/yr) |
+| 7 | Why did the milestone ranker fail? | Unenforced 10% cap (up to 89% in one stock, 74% of weeks for γ=3); see also the main repo's §2 |
+| 8 | More history, risk-miss input, linear mix? | Better on dev, not on validation |
+| 9 | Choose on 2018, or walk-forward over 2014–2018? | Walk-forward: better for 6 of 8 investors; it chooses almost no learning (1 epoch) |
+| 10 | Where does the turnover come from? | 90% from the shared stock mix changing week to week |
+| 10 | Cost-aware stock mix (37 stocks) | Turnover 16% → 4%; CE −5.5 → −2.1 avg; no investor significantly behind Markowitz any more |
+| 11 | On 500 stocks | Highest CE for all 4 investors: ahead of Markowitz (+9 to +23) and DeepPPP (+10 to +77); not significant |
+| 12 | Directly against the published papers (37 stocks) | Ahead in all 16 investor comparisons; significant for γ=35 against both, borderline for γ=26 |
+| 13 | 100, 500 or 1000 stocks? | Ours highest for every investor at every size; advantage over Markowitz grows: +8, +16, +24 %/yr (not significant) |
+
+### Final decisions (2026-11-30)
+
+| Decision | Choice | Why | Evidence |
+|---|---|---|---|
+| Method | **Certified ranker**: shared stock mix from the cost-aware Markowitz portfolio (γ = 9, own holdings path) plus a linear tilt; exposure monotone in γ and κ with the fixed risk-miss rule; no-trade bands; order-preserving loss-limit controller | Guarantees consistency and loss limits on executed portfolios; trades like Markowitz | §5, §10 |
+| Training and selection | 13-week rollouts on its own holdings; candidate and epochs chosen walk-forward over 2014–2018 (chose: risk-miss rule, 1 epoch); final fit on 2005–2018; 3 seeds averaged | Choosing on 2018 alone misled; walk-forward was better for 6 of 8 investors | §8, §9 |
+| Main reported setting | **500-stock FNSPID panel** (top 500 by dollar volume each week, no hindsight), the four milestone investors | Chosen in advance, as in the milestone; liquid stocks make 10 bp costs realistic | §11 |
+| Robustness | 100 and 1000 stocks (size study); the 37-stock universe as the testbed for ablations, extra investors and paired tests against the papers | Shows the result is not tied to one universe | §12, §13 |
+| Comparisons reported | Markowitz with the same inputs (main baseline), cash, SPY + cash; published DeepPPP (Simon et al. 2025) and LSTM portfolio (Zhang et al. 2020) | The claim is against the baseline and the papers; the milestone's ranker is background only | §12 |
+| Metrics | CE per investor; ours minus each strategy with a paired 4-week block bootstrap; consistency violations, loss-limit breaches, turnover | One optimizing metric, three satisficing ones | §6, §12 |
+| Investors | γ = 3, 9, 18, 35; γ = 9 without tobacco and oil; unseen γ = 5, 26; loss-averse γ = 9 with κ = 0.1 (as in the main repo) | κ = 0.2 made holding almost no stock optimal | §6 |
+| Headline claim | "Highest CE for every investor at 100, 500 and 1000 stocks; within noise of Markowitz on 37 stocks; ahead of both published methods everywhere; the only method with guaranteed consistency and loss limits; most gaps not significant over 77 weeks" | Every part is backed by a table and an interval | §11–13 |
+| Final check | The 2021–2023 test set, once, in both pipelines, after freezing code, settings and the list of reported rows | Validation has been looked at many times | §15 |
+
+Rejected or not pursued, and why:
+
+| Alternative | Why not |
+|---|---|
+| Consistency by penalty (ranker v1) | No guarantee (2.3% violations) and significantly worse than the baseline for 4 of 8 investors (§4) |
+| Return forecasts as expected returns | Validation rank IC about 0 (§3); the final ranker uses equal expected returns |
+| Larger networks, attention stock mix | Better on training and dev, not on validation; walk-forward prefers almost no learning (§8, §9) |
+| A scalar trade gate (partial rebalancing) | Collapsed to cash in training and did not cut turnover; replaced by no-trade bands (dev-year runs, not saved) |
+| Cost-free Markowitz as the starting mix | Caused about 90% of the turnover (§10) |
+| Early stopping on 2018 alone | Replaced by walk-forward (§9) |
+| 37 stocks as the main universe | Hand-picked large companies known today: hindsight bias |
+| 1000 stocks as the main universe | Would be chosen after seeing it score best; adds less liquid stocks whose costs exceed 10 bp |
+| Qlib benchmarks, FNSPID `dataset_test` | They score return forecasts and next-day single-stock prices, not portfolios for investors |
+| CS230 Fall 2020 LSTM price-prediction report | Price-level RMSE without a persistence baseline; related work only |
+| PPO baseline, chart-image CNN, pretrained sequence encoder | Not built before the deadline (§16) |
+
+Known gap: the 500-stock runs still choose epochs by early stopping on 2018, not walk-forward (§16).
+
+## 2. Setting and reproduction
+
+`cs230-dv` was aligned with the milestone protocol (investors, score, splits, cap, cash rate, block bootstrap).
+Checks: cash earns 1.7%/yr as in the milestone; the SPY + cash equity share `min(1, ratio/γ)` is
+100 / 58 / 29 / 15% for γ = 3 / 9 / 18 / 35 (main repo `src/common.py`: 100 / 59 / 30 / 15; the milestone text says
+100 / 70 / 35 / 18, which disagrees with both). Training on 2005 instead of 2010 halves the SPY ratio (2008 is
+included), so the baselines keep 2010–2017.
+
+## 3. Forecasters and diagnostics (`experiments/01_certified_first/`)
+
+Rank IC on validation; train / random train-dev / dev / validation for the diagnosis (`diagnostics.csv`).
+
+| Model | Train | Train-dev | Dev | Validation |
+|---|---|---|---|---|
+| HAR risk model (volatility IC) | 0.483 | 0.468 | 0.392 | 0.483 |
+| Ridge (return IC) | 0.031 | −0.013 | 0.015 | 0.001 |
+| Gradient-boosted trees | 0.067 | −0.008 | −0.010 | −0.001 |
+| LSTM, 3 seeds | 0.020 | −0.025 | 0.018 | 0.003 |
+| Ensemble | 0.029 | −0.018 | 0.023 | 0.003 |
+
+- **Variance:** the return models fall from train to train-dev (same years), so they fit noise. HAR does not.
+- **Mismatch:** HAR drops on 2018 and recovers on validation: a regime effect, not overfitting.
+- Fitting HAR on 2005–2017 (run 02 on) moves validation QLIKE from 0.63 to 0.62; IC is unchanged.
+
+## 4. Ranker v1: one goal-conditioned network, consistency by penalty (`ranker/train.py`)
+
+FiLM-conditioned stock encoder with attention across stocks, capped softmax, learned no-trade band, consistency
+penalty on predicted variance, trained on 13-week rollouts of its own holdings. Run 01, validation:
+
+| Ranker | γ=3 | γ=9 | γ=18 | γ=35 | ESG | γ=5\* | γ=26\* | Loss-averse |
+|---|---|---|---|---|---|---|---|---|
+| v1 | −6.8 | −11.0 | −14.5 | −2.7 | −8.4 | −8.6 | −10.2 | −22.5 |
+| v1 trained on base holdings (milestone-style) | −7.1 | −11.1 | −21.6 | −20.9 | −7.4 | −7.7 | −28.7 | −26.4 |
+| Main baseline | −0.7 | 1.6 | −2.9 | −2.3 | 3.4 | 1.3 | −3.8 | −8.8 |
+
+v1 is significantly worse than the baseline for γ = 9, 18, ESG and loss-averse. The milestone-style variant is
+significantly worse for γ = 35, 26 and loss-averse, so training on the ranker's own holdings matters for this
+design. Dev improved (loss 0.146 → 0.035–0.057) by cutting exposure in 2018, which did not carry over.
+
+## 5. Certified ranker: design (`ranker/certified.py`, README)
+
+Investors with the same exclusions hold `w_i = x_i · p`: one learned stock mix `p` scaled by an exposure `x_i` that is
+non-increasing in risk and loss aversion by construction. No-trade bands with a family-wide width and an
+order-preserving adaptive-conformal controller keep two guarantees on the executed portfolios, for any return path:
+**(C1)** a more cautious investor never holds more of any stock, nor more predicted variance, than a less cautious
+one; **(C2)** each investor's weekly loss-limit breach rate is at most `α + (log(1/L) + η)/(ηT)`. Tests check both on
+random networks and on adversarial return sequences (`tests/test_certified.py`).
+
+## 6. Certified ranker against everything (run 01, `experiments/01_certified_first/`)
+
+| Strategy | γ=3 | γ=9 | γ=18 | γ=35 | ESG | γ=5\* | γ=26\* | Loss-averse (κ=0.2) |
+|---|---|---|---|---|---|---|---|---|
+| Main baseline | −0.7 | 1.6 | −2.9 | −2.3 | 3.4 | 1.3 | −3.8 | −8.8 |
+| Certified ranker | 1.1 | −3.9 | −10.1 | −11.3 | −2.1 | −0.1 | −10.9 | −15.1 |
+| DeepPPP (Simon et al. 2025) | −5.9 | −22.1 | −44.1 | −82.7 | −19.9 | −11.3 | −67.0 | −40.7 |
+| LSTM portfolio (Zhang et al. 2020) | 2.1 | −18.9 | −50.3 | −109.6 | −18.9 | −4.9 | −78.2 | −40.1 |
+
+| | Inconsistent investor-weeks | Loss-limit breaches (target ≤ 5%) | Turnover / week |
+|---|---|---|---|
+| Certified ranker | 0.0% | 1–3% | 16% |
+| Main baseline | 17.5% | 1–3% | 2.8% |
+| DeepPPP | 1.9% | 4–10% | 22% |
+
+The published methods are fully invested by design, which is what sinks them for cautious investors. Removing the
+loss-limit controller cost 5–8 %/yr of CE in this run.
+
+## 7. The main repo's ranker, rerun (`experiments/panel_500/`, `scripts/run_main_ranker_cpu.py`)
+
+Main repo pipeline rebuilt from raw data (FNSPID prices, EDGAR, FRED); equal-returns plug-in Markowitz reproduced
+within 0.2 pp of the milestone (6.3 / −12.6 / −22.4 / −15.2 vs 6.1 / −12.5 / −22.2 / −15.1). `ranker_v0` rerun on CPU:
+−8.5 / −40.2 / −65.6 / −84.3 (milestone −12.5 / −37.2 / −50.0 / −50.0), turnover 58–82% a week.
+`scripts/audit_main_ranker_cap.py`: the 10% cap was a training penalty only; at evaluation ranker_v0 held more than
+10% in one stock in 74% (γ=3) and 34% (γ=35) of weeks, up to 89% and 53%. Fixed in the main repo since (commit
+3976820).
+
+## 8. More history, risk-miss input, linear mix (run 02, `experiments/02_history_riskmiss_linear/`)
+
+Changes: ranker and HAR trained on 2005–2017 (2008 included); exposure input = log(realized / predicted variance)
+of the Markowitz mix over weeks t−13 to t−2; exposure adjustment bounded to e^±1.5; linear stock mix. Dev loss
+(lower is better, 3 seeds): untrained 0.105, trained on 2010–2017 only 0.088, no risk-miss input 0.068, all changes
+0.055, attention mix 0.050 (previous version about 0.083). Validation did not follow: −0.0 / −5.0 / −10.7 / −10.2,
+about the same as run 01, and the untrained structure was the best certified variant.
+
+## 9. Walk-forward selection (run 03, `experiments/03_walkforward/`)
+
+For each candidate (learned; learned + fixed risk-miss rule `exposure × (realized/predicted)^−0.5`) and each year
+2014–2018: train on the years before, score 0–12 epochs on that year from cash; choose the lowest mean loss; train
+once on 2005–2018. Training helped in 2014, 2016 and 2018 and hurt in 2017; the choice was the rule with 1 epoch.
+
+| Certified ranker | Average CE over 8 investors (%/yr) |
+|---|---|
+| Chosen on 2018 only (run 02 protocol) | −6.6 |
+| Walk-forward choice | −5.5 (better for 6 of 8 investors) |
+| Untrained | −4.5 |
+| Main baseline | −0.6 |
+
+## 10. Turnover and the cost-aware stock mix (run 04, `experiments/04_cost_aware_mix/`)
+
+`scripts/turnover_breakdown.py` (untrained ranker, cost-free mix, validation): weekly turnover 26 / 24 / 22 / 13% for
+γ = 3 / 9 / 18 / 35, of which 24 / 22 / 18 / 11 points from the shared stock mix changing and 2 / 2 / 6 / 5 from
+exposure. Fix: the shared mix is taken from the cost-aware Markowitz portfolio (γ = 9, run along its own holdings),
+which trades only when the gain beats the cost. Walk-forward again chose the risk-miss rule with 1 epoch
+(`ranker_selection.csv`: mean loss −0.0279 against −0.0262 untrained).
+
+| Strategy | γ=3 | γ=9 | γ=18 | γ=35 | ESG | γ=5\* | γ=26\* | Loss-averse | Avg |
+|---|---|---|---|---|---|---|---|---|---|
+| Main baseline | −0.2 | 1.8 | −2.7 | −2.1 | 3.5 | 1.7 | −3.5 | −3.3 | −0.6 |
+| **Certified ranker** | **0.2** | **−0.2** | **−4.6** | **−4.0** | **1.6** | **0.5** | **−5.9** | **−4.6** | **−2.1** |
+| Certified, cost-free mix | −2.8 | −3.7 | −7.4 | −4.6 | −2.2 | −2.7 | −7.1 | −8.1 | −4.8 |
+| Certified, untrained | 1.5 | 0.6 | −3.9 | −2.3 | 2.4 | 0.9 | −3.7 | −3.8 | −1.0 |
+| DeepPPP | −5.9 | −18.0 | −39.7 | −83.2 | −18.0 | −9.9 | −60.4 | −26.1 | −32.7 |
+
+Certified minus main baseline: +0.5 [−7, 12], −2.0 [−7, 3], −1.8 [−4, 1], −1.9 [−5, 0], −1.9 [−7, 3], −1.2 [−7, 6],
+−2.4 [−6, 0], −1.3 [−7, 6]: none significant (run 03: 6 of 8 significant). Turnover 4.1% (main baseline 2.8%);
+inconsistent weeks 0% (15.3%); breaches 1.3% (1.8%); maximum drawdown 14% (15%). The untrained structure is again
+slightly better than the walk-forward choice on validation; the risk-miss rule hurt γ = 35 (−2.3 → −5.8).
+
+## 11. On the 500-stock panel (`scripts/run_on_main_panel.py`, `experiments/panel_500/`)
+
+Same data, backtest, base and bootstrap as the main repo; universe changes weekly (the shared mix is carried to
+the next week's stocks; leavers are sold). Four milestone investors; early stopping on 2018 (not walk-forward).
+
+| Strategy | γ=3 | γ=9 | γ=18 | γ=35 |
+|---|---|---|---|---|
+| Cash | 1.7 | 1.7 | 1.7 | 1.7 |
+| Equal-returns plug-in Markowitz | 6.3 | −12.6 | −22.4 | −15.2 |
+| ranker_v0 (rerun) | −8.5 | −40.2 | −65.6 | −84.3 |
+| Certified, cost-free mix | 2.8 | −0.4 | −2.8 | −0.9 |
+| **Certified, cost-aware mix** | **15.1** | **4.8** | **1.1** | **0.3** |
+
+Cost-aware certified minus Markowitz: +8.8 [−17, 49], +17.4 [−10, 67], +23.5 [−6, 78], +15.4 [−3, 49]. Cost-free
+certified minus ranker_v0: +11 [−27, 73], +40 [−7, 134], +63 [0.5, 187]\*, +83 [4, 234]\*. Turnover 2–7% a week;
+share in stocks 90 / 67 / 31 / 15%; no consistency violations. Not compared in a paired test with the main repo's
+GRU-based main baseline or its newer rankers (needs the GPU forecasts).
+
+## 12. Ours against the baseline and the published papers, paired tests
+
+Ours minus each strategy, paired 4-week block bootstrap on the same weeks (`experiments/05_vs_papers/vs_ours.csv`,
+`experiments/panel_500/panel_vs_ours.csv`). `*` = interval excludes zero.
+
+**37 stocks** (same run as section 10; CE of the papers in section 10):
+
+| Ours minus | γ=3 | γ=9 | γ=18 | γ=35 | ESG | γ=5\* | γ=26\* | Loss-averse |
+|---|---|---|---|---|---|---|---|---|
+| Markowitz + HAR (baseline) | +0.5 [−7, 12] | −2.0 [−7, 3] | −1.8 [−4, 1] | −1.9 [−5, 0] | −1.9 [−7, 3] | −1.2 [−7, 6] | −2.4 [−6, 0] | −1.3 [−7, 6] |
+| DeepPPP (Simon et al. 2025) | +6.2 [−23, 39] | +17.8 [−12, 64] | +35.1 [−6, 107] | +79.2 [6, 205]\* | +19.6 [−13, 69] | +10.4 [−16, 44] | +54.5 [−0, 151] | +21.5 [−10, 71] |
+| LSTM portfolio (Zhang et al. 2020) | +2.9 [−24, 32] | +23.4 [−14, 78] | +50.5 [−7, 143] | +110.4 [6, 285]\* | +25.2 [−14, 80] | +10.1 [−20, 47] | +77.0 [−1, 208] | +30.0 [−12, 93] |
+
+**500 stocks** (DeepPPP trained per investor on the panel, same weeks and early stopping; Zhang et al.'s LSTM
+needs a fixed asset list and the universe changes weekly, so it is not run there):
+
+| Strategy | γ=3 | γ=9 | γ=18 | γ=35 | Turnover / week | Inconsistent weeks |
+|---|---|---|---|---|---|---|
+| Markowitz, equal expected returns | 6.3 | −12.6 | −22.4 | −15.2 | 2–5% | 0% |
+| DeepPPP | 5.0 | −12.8 | −34.0 | −76.6 | 22–37% | 6.4% |
+| **Certified ranker (ours)** | **15.1** | **4.8** | **1.1** | **0.3** | **2–7%** | **0%** |
+
+| Ours minus | γ=3 | γ=9 | γ=18 | γ=35 |
+|---|---|---|---|---|
+| Markowitz | +8.8 [−17, 49] | +17.4 [−10, 67] | +23.5 [−6, 78] | +15.4 [−3, 49] |
+| DeepPPP | +10.1 [−14, 51] | +17.6 [−17, 81] | +35.1 [−13, 132] | +76.8 [−5, 234] |
+
+Ours is ahead of both papers in every comparison (16 of 16 on 37 stocks, 4 of 4 on 500 stocks); with 76–77 weeks
+that include March 2020, only the most cautious investor's gap is significant (37 stocks). Cash still beats every
+strategy for the most cautious investors in this window (1.7 %/yr).
+
+## 13. Universe size: 100, 500 and 1000 stocks (`experiments/size_study/`)
+
+The top N common stocks by median 60-day dollar volume each week, as in the main repo (`build_panel.py`): 100 = the
+first 100 of the 500-stock universe; 1000 = the panel rebuilt with N = 1000 (`scripts/build_panel_n.py`, 1,802
+different stocks). Same code, weeks, backtest and bootstrap at every size. Average CE over the four investors:
+
+| Universe | Markowitz (equal returns) | DeepPPP | **Certified (ours)** | Ours − Markowitz | Ours − DeepPPP |
+|---|---|---|---|---|---|
+| 100 | −6.9 | −26.5 | **+0.9** | +7.9 [−4, +29] | +27.4 [−10, +99] |
+| 500 | −10.9 | −29.6 | **+5.3** | +16.3 [−7, +60] | +34.9 [−10, +123] |
+| 1000 | −15.0 | −36.4 | **+9.0** | +24.1 [−9, +86] | +45.4 [−10, +151] |
+
+Per investor at 1000 stocks (γ = 3 / 9 / 18 / 35): ours 21.1 / 9.7 / 3.8 / 1.6, Markowitz 6.2 / −8.9 / −26.5 / −30.8,
+DeepPPP −2.5 / −16.5 / −40.1 / −86.3. Ours is highest for every investor at every size (12 of 12 against each), trades
+2–7% a week like Markowitz (DeepPPP 15–41%), and has no consistency violations (Markowitz 1.7% at 1000 stocks,
+DeepPPP 1.9–6.3%). Markowitz gets worse as the universe grows, consistent with its growing underestimate of
+portfolio risk (main repo `EXPERIMENTS.md` §13). The 500-stock universe stays the main result (chosen before these
+runs, as in the milestone); 1000 adds less liquid stocks whose real costs exceed 10 bp.
+
+## 14. Reading the results (CS230)
+
+- **Bias and variance.** Larger rankers (attention, FiLM) improve training and dev, and lose on validation; the
+  walk-forward selection prefers almost no learning. With about 700 weekly decisions and returns near noise, the
+  policy is in the high-variance regime; capacity belongs where data is plentiful (per-stock forecasters).
+- **Data mismatch** between periods dominates: what helps in 2018 does not help in 2017 or 2019–2020.
+- **What worked was structure:** guaranteed consistency, exact caps, the cost-aware mix, more stocks.
+
+## 15. Caveats
+
+- Validation has been looked at many times; the test set is the clean check.
+- Much of the gain for cautious investors comes from holding less stock through the March 2020 crash.
+- 76–77 validation weeks: intervals of ±5–60 %/yr.
+- The 500-stock runs use early stopping on 2018, not walk-forward, and only the four milestone investors.
+- Prices are survivors only.
+
+## 16. Not done
+
+Walk-forward on the 500-stock panel; extra investors on the panel; retraining during evaluation (expanding
+window); return/risk forecasts and pretrained sequence
+encoders as ranker inputs; a capacity sweep; a PPO baseline; a chart-image CNN; the 2021–2023 test run.
+
+## 17. Reproducing
+
+```bash
+# cs230-dv (run 04): from cs230-dv/, about 25 minutes on CPU
+PYTHONPATH=src .venv/bin/python -m cs230_baselines --ranker --ranker-ablations --published
+# 500-stock panel: from the main repo root, after its pipeline has built data/processed/panel/panel.npz
+PYTHONPATH=src:cs230-dv/src .venv/bin/python cs230-dv/scripts/run_on_main_panel.py OUT_DIR --seeds 3
+# other universe sizes: --top-n 100, or build a 1000-stock panel and pass it
+PYTHONPATH=src .venv/bin/python cs230-dv/scripts/build_panel_n.py 1000 data/processed/panel/panel_1000.npz
+PYTHONPATH=src:cs230-dv/src .venv/bin/python cs230-dv/scripts/run_on_main_panel.py OUT_DIR --panel data/processed/panel/panel_1000.npz
+```

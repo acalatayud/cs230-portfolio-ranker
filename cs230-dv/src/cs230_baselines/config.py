@@ -30,6 +30,7 @@ START, END = "2004-01-01", "2024-01-01"  # END is exclusive for yfinance
 # Same splits as the milestone (ranker repo, src/common.py), so results line up with its tables.
 # Jul-Dec 2020 is in no split, as in the milestone.
 SPLITS = {
+    "pretrain": ("2005-01-01", "2009-12-31"),   # extra history (incl. 2008) for the risk model and the ranker only
     "train": ("2010-01-01", "2017-12-31"),
     "dev": ("2018-01-01", "2018-12-31"),     # chronological: early stopping and model selection
     "val": ("2019-01-01", "2020-06-30"),     # reported

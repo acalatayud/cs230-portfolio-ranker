@@ -7,6 +7,8 @@ Files in <results_dir>/<split>/ (prefixed 'synthetic_' for fake-data runs):
   per_goal.csv          every strategy x goal metric
   ce_by_goal.csv        CE return (%/yr) per strategy and investor (the milestone's Table 3 layout)
   deltas.csv            CE difference vs. the main baseline per investor, with 95% block-bootstrap intervals
+  vs_ours.csv           (--ranker) certified ranker minus every other strategy, same intervals
+  weekly.csv            weekly return, score U, turnover, risk of every strategy and investor
   summary.csv           averages over goals
   results_table.tex     rows to paste into the LaTeX results table
   ranker_training.csv   (--ranker) per variant, seed and epoch: train / dev loss, dev turnover and CE
@@ -37,6 +39,10 @@ def save_tables(out: Path, tables: dict[str, pd.DataFrame], comparison: Comparis
     comparison.ce.to_csv(out / "ce_by_goal.csv")
     comparison.deltas.to_csv(out / "deltas.csv", index=False)
     comparison.summary.to_csv(out / "summary.csv", index=False)
+    if comparison.vs_ours is not None:
+        comparison.vs_ours.to_csv(out / "vs_ours.csv", index=False)
+    if comparison.weekly is not None:
+        comparison.weekly.to_csv(out / "weekly.csv", index=False)
     write_latex(out / "results_table.tex", comparison)
 
 

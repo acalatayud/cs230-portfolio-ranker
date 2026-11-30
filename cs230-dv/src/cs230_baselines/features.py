@@ -82,7 +82,8 @@ def build_dataset(close, volume, fred, sentiment=None):
     }
 
     dates = _decision_dates(close.index)
-    dates = dates[(dates >= pd.Timestamp(SPLITS["train"][0])) & (dates <= pd.Timestamp(SPLITS["test"][1]))]
+    first = min(pd.Timestamp(start) for start, _ in SPLITS.values())
+    dates = dates[(dates >= first) & (dates <= pd.Timestamp(SPLITS["test"][1]))]
     rows = pd.concat([_stack(w, dates, stocks, k) for k, w in wide.items()], axis=1).reset_index()
 
     market = pd.DataFrame({

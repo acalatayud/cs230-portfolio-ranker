@@ -36,7 +36,7 @@ GOALS = [
 ]
 
 # Evaluated with --ranker: two risk aversions unseen in training and a loss-averse investor.
-LOSS_AVERSION = 0.2
+LOSS_AVERSION = 0.1                 # as in the main repo; 0.2 makes holding almost no stock optimal
 EXTRA_GOALS = [
     Goal("gamma=5 (unseen)", risk_aversion=5.0, max_drawdown=0.30, strictness=1.5, weekly_loss_limit=0.05),
     Goal("gamma=26 (unseen)", risk_aversion=26.0, max_drawdown=0.12, strictness=3.5, weekly_loss_limit=0.025),

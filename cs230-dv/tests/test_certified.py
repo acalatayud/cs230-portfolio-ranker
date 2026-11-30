@@ -117,3 +117,76 @@ def test_executed_portfolios_are_consistent_every_week(market, dataset):
                                                        w[b.name] / sb * (sa > 0), atol=1e-6)
                         checked += 1
     assert checked > 100
+
+
+def test_risk_miss_uses_only_weeks_up_to_t_minus_2():
+    from cs230_baselines.ranker.data import risk_miss
+    rng = np.random.default_rng(0)
+    pv, rv = rng.uniform(1e-4, 2e-4, 60), rng.uniform(1e-4, 4e-4, 60)
+    a = risk_miss(pv, rv)
+    t = 30
+    rv2, pv2 = rv.copy(), pv.copy()
+    rv2[t - 1:] *= 50                                   # change week t-1 and everything after it
+    pv2[t - 1:] *= 0.1
+    np.testing.assert_allclose(risk_miss(pv2, rv2)[:t + 1], a[:t + 1])
+    assert np.all(np.abs(a) <= 2.0) and a[0] == 0.0
+
+
+@pytest.mark.parametrize("seed", range(3))
+def test_exposure_stays_monotone_and_bounded_with_risk_miss(seed):
+    model = _random_policy(seed, scale=3.0)
+    m, rho = torch.randn(64, M) * 10, torch.rand(64) * 30 + 0.1
+    miss = torch.randn(64) * 5
+    gammas = torch.tensor([3.0, 5, 9, 18, 26, 35]).expand(64, -1)
+    e = model.exposure(m, rho, gammas, torch.zeros_like(gammas), miss)
+    assert (e[:, 1:] <= e[:, :-1] + 1e-7).all() and (e >= 0).all() and (e <= 1).all()
+
+
+def test_risk_miss_rule_keeps_the_order():
+    model = _random_policy(4)
+    g = torch.Generator().manual_seed(4)
+    B, G = 8, 4
+    gam = torch.tensor([3.0, 9, 18, 35]).expand(B, G)
+    A = torch.randn(B, N, N, generator=g) * 0.02
+    cov = A @ A.transpose(1, 2) + 1e-4 * torch.eye(N)
+    p, x, _, e = family_step(model, torch.randn(B, N, F, generator=g), torch.randn(B, M, generator=g),
+                             cap_renorm(torch.rand(B, N, generator=g), MAX_W), torch.ones(B, N, dtype=torch.bool), cov,
+                             torch.full((B,), 0.003), torch.zeros(B, N), torch.zeros(B, G), gam, torch.zeros(B, G),
+                             miss=torch.randn(B, generator=g) * 2, miss_rule=0.5)
+    assert (x[:, 1:] <= x[:, :-1] + 1e-7).all() and (e <= 1).all()
+
+
+def test_week_slicing_round_trip():
+    import pandas as pd
+
+    from cs230_baselines.ranker.data import WeekData, concat_weeks, slice_weeks
+    dates = list(pd.date_range("2016-01-01", periods=10, freq="W-FRI"))
+    w = WeekData(dates=dates, tickers=["A"], z=np.zeros((10, 1, 1)), m=np.zeros((10, 1)), valid=np.ones((10, 1), bool),
+                 cov=np.zeros((10, 1, 1)), r=np.arange(10.0)[:, None, None], rf=np.zeros((10, 5)),
+                 base=np.zeros((10, 1, 1)), mu_excess=np.zeros(10), pv=np.ones(10), rv=np.ones(10), miss=np.zeros(10),
+                 base_ca=np.zeros((10, 1)), ca_end=np.zeros(1))
+    a, b = slice_weeks(w, end=dates[3]), slice_weeks(w, start=dates[4])
+    assert len(a.dates) == 4 and len(b.dates) == 6
+    np.testing.assert_array_equal(concat_weeks(a, b).r, w.r)
+
+
+def test_cost_aware_base_trades_less():
+    """With the trading-cost term, the base portfolio moves less from its current holdings."""
+    rng = np.random.default_rng(0)
+    A = rng.normal(0, 0.02, (N, N))
+    cov = A @ A.T + np.diag(np.full(N, 4e-4))
+    free, aware = BaseQP(N), BaseQP(N, cost=0.001)
+    h = free.solve(cov, 0.002, 0.0003, 9, np.full(N, MAX_W))
+    cov2 = cov * np.outer(rng.uniform(0.8, 1.25, N), rng.uniform(0.8, 1.25, N))
+    cov2 = (cov2 + cov2.T) / 2 + np.diag(np.full(N, 1e-4))
+    move_free = np.abs(free.solve(cov2, 0.002, 0.0003, 9, np.full(N, MAX_W)) - h).sum()
+    move_aware = np.abs(aware.solve(cov2, 0.002, 0.0003, 9, np.full(N, MAX_W), h=h) - h).sum()
+    assert move_aware < move_free
+
+
+def test_drift_holdings_matches_hold_week():
+    from cs230_baselines.backtest import hold_week
+    from cs230_baselines.ranker.data import drift_holdings
+    rng = np.random.default_rng(1)
+    h, r, rf = rng.dirichlet(np.ones(N + 1))[:N], rng.normal(0, 0.02, (5, N)), np.full(5, 1e-4)
+    np.testing.assert_allclose(drift_holdings(h, r, rf), hold_week(h, r, rf)[1])

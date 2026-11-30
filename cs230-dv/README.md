@@ -33,6 +33,7 @@ python -m cs230_baselines                    # 2) real data, evaluated on the va
 python -m cs230_baselines --no-mv --no-lstm  #    faster: skip the Markowitz and LSTM baselines
 python -m cs230_baselines --ranker           # 4) + our ranker (3 seeds) and the extra investors
 python -m cs230_baselines --ranker --ranker-ablations   # + one ablation per ranker component
+python -m cs230_baselines --ranker --published           # + published learned portfolios
 python -m cs230_baselines --split test       # 3) only at the very end, once
 ```
 
@@ -182,8 +183,9 @@ How (each step keeps the guarantees):
 
 | Step | What it does |
 |---|---|
-| Shared stock mix `p` | One learned mix per family of investors with the same exclusions (residual on the main baseline's mix, attention across stocks, capped softmax). Two-fund separation: every member holds `w_i = x_i * p`. |
-| Monotone exposure `e_i` | `min(1, rho * gamma^-a * exp(f - s * kappa))`, with `rho` the Merton ratio of the mix and `a > 0`, `s >= 0`, `f` learned from market data only: non-increasing in risk and loss aversion by construction |
+| Shared stock mix `p` | One learned mix per family of investors with the same exclusions: a linear tilt on the stock features over the mix of the **cost-aware** Markowitz portfolio (gamma = 9, run along its own holdings, so it only trades when the gain beats the cost; about 90% of the earlier turnover came from a cost-free mix), capped softmax (`mix_arch="attention"` adds self-attention across stocks). Two-fund separation: every member holds `w_i = x_i * p`. |
+| Monotone exposure `e_i` | `min(1, rho * gamma^-a * exp(f - s * kappa))`, with `rho` the Merton ratio of the mix, `a > 0`, `s >= 0`, and `f` (bounded to +-1.5) learned from market data and the risk-miss signal only: non-increasing in risk and loss aversion by construction |
+| Risk-miss signal | log(realized / predicted variance) of the Markowitz mix over the past 13 weeks (weeks t-2 and earlier): the optimizer underestimates portfolio risk, more so in turbulent periods, and the recent miss predicts the next one |
 | Order-preserving trading | No-trade bands: one on the shared mix, one on exposures with a family-wide width (clipping with a common band keeps the order). Price moves keep members proportional and ordered |
 | Loss-limit controller | Adaptive-conformal caps on each investor's exposure, taken in order of caution so the caps keep the order (C1) while bounding breaches (C2) |
 
@@ -197,8 +199,14 @@ breaches <= alpha T + (theta_1 - min theta) / eta, and theta never falls more
 than eta below log L, since exposure <= L cannot lose more than L.
 
 Training maximizes the investor score `U` on 13-week rollouts of the
-policy's own holdings (all four training investors share each rollout),
-with early stopping on 2018. Out-of-sample (cross-fitted) risk inputs.
+policy's own holdings (all four training investors share each rollout).
+The candidate (learned, or learned plus a fixed risk-miss rule) and the number
+of epochs are chosen by **walk-forward** over 2014-2018 (train on the years
+before each year, score that year from cash; `ranker_selection.csv`), then the
+model is trained once on 2005-2018. Training weeks run from 2005 (the `pretrain`
+split, so the 2008 crisis is included) to 2017, with out-of-sample
+(cross-fitted) risk inputs. The HAR risk model is also fit on 2005-2017; the
+return models and baselines keep the milestone's 2010-2017 training years.
 
 **What is and is not new.** A literature search (Nov 2026) found prior work on
 each building block: learned no-trade bands (No-Transaction Band Network,
@@ -220,12 +228,30 @@ rollouts, consistency loss, trade band).
 
 `--ranker` trains both and adds three investors to every strategy's
 evaluation: gamma = 5 and 26 (never seen in training) and a loss-averse
-gamma = 9 investor (`kappa = 0.2`, score `U - kappa * sum_d max(-R_d, 0)`).
-`--ranker-ablations` adds: the certified ranker without the controller,
-without bands, and untrained (base mix with Merton exposure); and the
-penalty-based ranker trained on base holdings (the milestone's ranker), without
-its consistency loss, and without its band. Results add a per-investor
+gamma = 9 investor (`kappa = 0.1`, as in the main repo; score
+`U - kappa * sum_d max(-R_d, 0)`). `--ranker-ablations` adds, for the certified
+ranker: no controller, no bands, untrained (base mix, Merton exposure), no
+risk-miss input, attention stock mix, and trained on 2010-2017 only; and for the
+penalty-based ranker: trained on base holdings (the milestone's ranker), no
+consistency loss, no band. Results add a per-investor
 `weekly_limit_breach_rate`.
+
+### Published learned-portfolio baselines (`--published`, `published.py`)
+
+| Method | Policy | Objective | Investors |
+|---|---|---|---|
+| DeepPPP (Simon, Weibels & Zimmermann 2025) | equal weight + network tilt on stock characteristics | investor utility U | one model per investor |
+| DLPO (Zhang, Zohren & Roberts 2020) | LSTM over 50 days of all stocks' returns -> softmax weights | Sharpe ratio | one portfolio for all |
+
+Same data, splits, costs, 10% cap and dev-year early stopping as our ranker;
+both are fully invested in stocks, as in the papers.
+
+### On the main repo's 500-stock panel (`scripts/run_on_main_panel.py`)
+
+Runs the certified ranker on the FNSPID 500-stock panel with the main repo's
+features, backtest and block bootstrap, against `ranker_v0` and the
+equal-returns plug-in Markowitz. Run from the main repo root:
+`PYTHONPATH=src:cs230-dv/src .venv/bin/python cs230-dv/scripts/run_on_main_panel.py OUT_DIR`.
 
 ## Adding your own strategy
 

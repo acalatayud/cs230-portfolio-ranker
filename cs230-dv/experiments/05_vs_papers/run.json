@@ -1,0 +1,141 @@
+{
+  "time": "2026-11-29 17:55:52",
+  "runtime_s": 1625.2,
+  "command": "/Users/dv/Desktop/CS230/cs230-portfolio-ranker/cs230-dv/src/cs230_baselines/__main__.py --ranker --ranker-ablations --published",
+  "args": {
+    "synthetic": false,
+    "split": "val",
+    "use_news": false,
+    "no_lstm": false,
+    "no_mv": false,
+    "ranker": true,
+    "ranker_ablations": true,
+    "published": true,
+    "ranker_seeds": 3,
+    "ranker_epochs": 40,
+    "data_dir": "data",
+    "results_dir": "results",
+    "seed": 0,
+    "verbose": false
+  },
+  "package_version": "0.2.0",
+  "git_commit": "39768208c244c8bef13c4ba15e02eacde3f56409-dirty",
+  "code_fingerprint": "5496e96638d9165e",
+  "data_fingerprint": "217e09cd7f0fce8f",
+  "config": {
+    "COST": 0.001,
+    "DATA_DIR": "data",
+    "END": "2024-01-01",
+    "FRED_SERIES": {
+      "VIXCLS": "vix",
+      "DGS10": "t10y",
+      "DFF": "fedfunds"
+    },
+    "HORIZON": 5,
+    "MARKET": "SPY",
+    "MAX_IC": 0.1,
+    "MAX_W": 0.1,
+    "N_DROP": 1,
+    "RESULTS_DIR": "results",
+    "SEED": 0,
+    "SPLITS": {
+      "pretrain": [
+        "2005-01-01",
+        "2009-12-31"
+      ],
+      "train": [
+        "2010-01-01",
+        "2017-12-31"
+      ],
+      "dev": [
+        "2018-01-01",
+        "2018-12-31"
+      ],
+      "val": [
+        "2019-01-01",
+        "2020-06-30"
+      ],
+      "test": [
+        "2021-01-01",
+        "2023-12-31"
+      ]
+    },
+    "START": "2004-01-01",
+    "TAGS": {
+      "MO": [
+        "tobacco"
+      ],
+      "XOM": [
+        "oil"
+      ],
+      "CVX": [
+        "oil"
+      ],
+      "COP": [
+        "oil"
+      ]
+    },
+    "TOP_K": 10,
+    "TRAIN_DEV_FRACTION": 0.1,
+    "UNIVERSE": {
+      "AAPL": "Technology",
+      "MSFT": "Technology",
+      "INTC": "Technology",
+      "CSCO": "Technology",
+      "ORCL": "Technology",
+      "IBM": "Technology",
+      "JPM": "Financials",
+      "BAC": "Financials",
+      "WFC": "Financials",
+      "GS": "Financials",
+      "JNJ": "Health Care",
+      "PFE": "Health Care",
+      "MRK": "Health Care",
+      "UNH": "Health Care",
+      "XOM": "Energy",
+      "CVX": "Energy",
+      "COP": "Energy",
+      "PG": "Consumer Staples",
+      "KO": "Consumer Staples",
+      "PEP": "Consumer Staples",
+      "WMT": "Consumer Staples",
+      "MO": "Consumer Staples",
+      "HD": "Consumer Discretionary",
+      "MCD": "Consumer Discretionary",
+      "NKE": "Consumer Discretionary",
+      "AMZN": "Consumer Discretionary",
+      "CAT": "Industrials",
+      "GE": "Industrials",
+      "MMM": "Industrials",
+      "HON": "Industrials",
+      "BA": "Industrials",
+      "NEE": "Utilities",
+      "DUK": "Utilities",
+      "SO": "Utilities",
+      "T": "Communication Services",
+      "VZ": "Communication Services",
+      "DIS": "Communication Services"
+    },
+    "WINDOW": 60
+  },
+  "python": "3.14.4",
+  "platform": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+  "packages": {
+    "numpy": "2.5.4",
+    "pandas": "3.1.1",
+    "scipy": "1.18.1",
+    "scikit-learn": "1.9.1",
+    "pyportfolioopt": "1.6.0",
+    "cvxpy": "1.9.3",
+    "torch": "2.15.0",
+    "yfinance": "1.8.0"
+  },
+  "best_forecaster": "Ensemble",
+  "dev_ic": {
+    "Naive (zero alpha)": NaN,
+    "Ridge (price)": 0.015214905307784559,
+    "GBT (price)": -0.01001169440193385,
+    "LSTM": 0.017581048540800854,
+    "Ensemble": 0.02268522392361402
+  }
+}

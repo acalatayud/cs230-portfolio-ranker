@@ -39,6 +39,8 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     ap.add_argument("--ranker", action="store_true", help="train and evaluate the goal-conditioned ranker; "
                     "also evaluates every strategy on unseen (gamma 5, 26) and loss-averse investors")
     ap.add_argument("--ranker-ablations", action="store_true", help="also train one ablation per ranker component")
+    ap.add_argument("--published", action="store_true",
+                    help="add the published learned-portfolio baselines (DeepPPP, Zhang et al. LSTM)")
     ap.add_argument("--ranker-seeds", type=int, default=3)
     ap.add_argument("--ranker-epochs", type=int, default=40)
     ap.add_argument("--data-dir", type=Path, default=DATA_DIR)
@@ -69,6 +71,8 @@ def main(argv: list[str] | None = None) -> pipeline.Comparison:
         ranker = pipeline.fit_ranker(ds, close, rf, goals, seeds=args.ranker_seeds, max_epochs=args.ranker_epochs,
                                      ablations=args.ranker_ablations)
         runs += ranker.strategies
+    if args.published:
+        runs += pipeline.fit_published_baselines(ds, close, rf, goals, seeds=args.ranker_seeds)
     per_goal, weekly = pipeline.run_backtests(runs, ds, returns, risk, close, rf, goals)
     comparison = pipeline.compare(per_goal, weekly, returns, goals, args.split)
 
@@ -77,6 +81,8 @@ def main(argv: list[str] | None = None) -> pipeline.Comparison:
               "per_goal": per_goal}
     if ranker is not None:
         tables["ranker_training"] = ranker.history
+        if ranker.selection is not None:
+            tables["ranker_selection"] = ranker.selection
         reporting.save_ranker(out, ranker)
     reporting.save_tables(out, tables, comparison)
     write_manifest(out, vars(args), fingerprint(close, volume, fred), started,
