@@ -17,9 +17,14 @@
   has. News and earnings make the risk forecast more accurate (11 of 12 years) but do not improve the
   portfolios significantly. The policy matches the strongest Markowitz baseline and does not beat it
   significantly. On the test years every stock strategy, ours included, lost to cash.
-- **What we built.** A policy with three guarantees that hold by construction: one shared stock mix, and a share
-  invested per investor that can only fall with caution. It is fed by two deep forecasters (GRUs on prices,
-  FinBERT news and earnings).
+- **What we built.** Three deep learning parts and a policy on top of them:
+  - a pretrained language model (FinBERT), used frozen, that scores 1.49 million news headlines;
+  - two GRU forecasters, for risk and for returns, on 60 days of prices and news plus weekly earnings
+    features, chosen over an LSTM, a Transformer and a 1D CNN (section 8.1);
+  - a small policy network trained end to end on the investors' own utility, by backpropagating through
+    13-week simulations with trading costs;
+  - a fixed structure around that network (one shared stock mix, and a share invested per investor that can
+    only fall with caution) that gives three guarantees by construction.
 - **What we found.**
   - **The guarantee holds out of sample.** The policy is the only method with no consistency violations: 0% in
     every run. Markowitz and DeepPPP break the strict, stock-by-stock version in 85-100% of cases, and the
@@ -94,7 +99,17 @@ industry codes are current, not historical. News coverage is thinner before 2013
   years.
 - **Comparison.** Differences on the same weeks, with a 95% interval from a paired 4-week block bootstrap, and
   Holm correction across the seven investors.
-- **Other measures.** Consistency violations, loss-limit breaches, turnover, drawdown, CE by year.
+- **Optimizing and satisficing metrics.** Average CE over the seven investors is the one number we try to
+  raise. Two conditions must simply hold: no consistency violations, and loss-limit breaches within the
+  allowed rate.
+- **Forecast accuracy.** *Rank IC* is the correlation between the forecast's ranking of stocks and the ranking
+  that came true, from -1 to 1. *QLIKE* is the standard loss for variance forecasts,
+  `log(forecast) + realized / forecast`; lower is better, and it punishes forecasting too little risk more
+  than too much.
+- **Splits.** The forecasters train on all weeks up to two years before the forecast year, use the year before
+  it for early stopping, and are scored on the forecast year. For the whole system, 2015-2020 is the
+  development set and 2021-2023 the test set.
+- **Other measures.** Loss-limit breaches, turnover, drawdown, CE by year.
 
 ## 4. Approach
 
@@ -144,7 +159,9 @@ We report the policy both ways. The guarantees come from the structure, so they 
 | Seeds | 3, forecasts averaged | 3, portfolios averaged |
 | Refit | Every January, on earlier years only | Every January, on earlier years only |
 
-None of these was tuned on the test years, and the forecaster settings were never searched.
+None of these was tuned on the test years. The encoder (GRU) was chosen from a comparison of four
+architectures, and the learning rate was checked once, both before stage 2 (section 8.1). The stage 2
+settings themselves were not searched.
 
 **Why this shape.** The forecasters learn from about 1000 stocks x 450 weeks, so capacity goes there. The policy
 sees a few hundred weeks, so it is tiny, and its fixed structure is what makes the guarantees hold.
@@ -324,6 +341,63 @@ features, no news in the 60-day sequence), 3 seeds:
 - **Risk: yes.** News and earnings improve the volatility forecast in 8 of 9 years (all but 2020). Of the deep
   model's gain over HAR, a little over half comes from the GRU on prices and the rest from news and earnings.
 - **Returns: no.** The return forecast is as good without them.
+
+**Which architecture?** Four sequence encoders were compared in the main pipeline before stage 2, 3 seeds
+each, on 500 stocks: trained on 2010-2017, early-stopped on 2018, scored on 2019-01 to 2020-06 (76 weeks).
+Numbers are mean ± standard deviation over seeds (`scripts/architecture_table.py`,
+`experiments/forecasters/architecture_comparison_*.csv`). These runs use that pipeline's losses (Gaussian
+NLL for risk, squared error for returns), not the stage 2 ones.
+
+| Risk forecaster, prices only | Parameters | Volatility rank IC | NLL (lower is better) |
+|---|---|---|---|
+| **GRU** | **38,914** | **0.586 ± 0.003** | -2.363 ± 0.011 |
+| LSTM | 51,842 | 0.584 ± 0.003 | -2.364 ± 0.016 |
+| Transformer | 71,490 | 0.575 ± 0.009 | -2.172 ± 0.124 |
+| 1D CNN | 50,498 | 0.576 ± 0.009 | **-2.379 ± 0.024** |
+| Trailing volatility (no network) | 0 | 0.541 | -2.263 |
+
+| Return forecaster, prices only | Rank IC, training years | Rank IC, 2018 | Rank IC, 2019-2020 |
+|---|---|---|---|
+| GRU | 0.017 ± 0.001 | 0.028 ± 0.005 | 0.015 ± 0.004 |
+| LSTM | 0.018 ± 0.002 | 0.031 ± 0.008 | 0.014 ± 0.007 |
+| Transformer | 0.014 ± 0.003 | 0.017 ± 0.007 | 0.029 ± 0.007 |
+| 1D CNN | 0.006 ± 0.010 | 0.032 ± 0.004 | 0.010 ± 0.029 |
+
+- **Risk: the GRU.** It ranks volatility best, with the fewest parameters and the least spread over seeds. The
+  LSTM ties it. The Transformer has the best loss on 2018 and the worst on 2019-2020, below even trailing
+  volatility, and varies ten times more between seeds: it overfits. The CNN has the best NLL and a lower rank IC.
+- **Returns: no architecture is reliably better.** The Transformer is last on 2018 and first on 2019-2020, so
+  the order is noise; no weekly t-statistic reaches 2.
+- **The return forecaster is limited by the signal, not by capacity.** Its rank IC on the training years
+  (about 0.017) is as low as on later years. The network does not memorize the training data; there is little
+  to learn. A bigger model would not fix that.
+- **News in this earlier setup** (FinBERT in the 60-day sequence only, no earnings) changed the GRU's
+  volatility rank IC from 0.586 to 0.580 ± 0.007 and its NLL from -2.363 to -2.380: no clear gain, which fits
+  the error analysis in section 9.7.
+- **Learning rate** (GRU, risk, one seed): 1e-3, 3e-4 and 1e-4 gave a volatility rank IC of 0.587, 0.597 and
+  0.581. Stage 2 uses 1e-3 with a different schedule and did not repeat this check.
+- **Training is short.** The dev loss is near its best after the first epoch and then moves within noise, so
+  early stopping ends training after 6 to 16 epochs.
+
+**Learning curves of the stage 2 forecasters.** The two GRUs, with news and earnings, retrained for forecast
+year 2018 with early stopping switched off (1 seed, 15 epochs; `scripts/learning_curves.py`). This shows how
+training behaves; its numbers are not the reported forecast scores, which average 3 seeds over 12 years.
+
+![Training, early-stopping-year and forecast-year loss by epoch](figures/fig6_learning_curves.png)
+
+- **Risk: low variance, and most of the learning is in the first epoch.** The loss on the training weeks and on
+  the unseen forecast year fall together and stay 0.07 apart through 15 epochs (-5.39 and -5.32), with no
+  sign of overfitting. The early-stopping year sits lower only because 2017 was an unusually calm year, and
+  QLIKE depends on the level of volatility; compare the shapes, not the levels.
+- **Returns: the problem is not overfitting, it is that the pattern does not carry over.** The correlation
+  on the training weeks rises steadily (0.04 to 0.07), and the early-stopping year 2017 follows it closely
+  (up to 0.065). On the forecast year 2018 it stays near 0.005 at every epoch. So the network fits a pattern
+  that holds in the year right after training and is gone a year later. In course terms this is a mismatch
+  between the dev and the target distribution, which no amount of regularization or capacity fixes. It is one
+  year and one seed, so it shows the mechanism and not its size.
+- **Early stopping does its job, on the data it sees.** For returns it keeps epoch 8, just before the
+  early-stopping-year loss turns up while the training loss keeps falling. But the year it watches flatters
+  the forecast: what it measures (0.065) is far above what the forecast year gets.
 
 ### 8.2 Strategies: average CE over the seven investors, % per year
 

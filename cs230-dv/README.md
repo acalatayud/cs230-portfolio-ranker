@@ -59,6 +59,7 @@ on the test years.
 | Choosing epochs by walk-forward over earlier years, not on one year | Better for 6 of 8 investors; picks 0 to 6 epochs | Yes |
 | Starting from a cost-aware Markowitz mix | Weekly turnover from 16% to 4% | Yes |
 | 100, 500 and 1000 stocks | 1000 slightly better than 500 | 500 and 1000 |
+| GRU, LSTM, Transformer and 1D CNN encoders for the forecasters (main pipeline, 3 seeds each) | Risk: GRU ranks volatility best with the fewest parameters; the Transformer overfits. Returns: no reliable difference | GRU |
 | GRU risk forecaster | Beats HAR in 12 of 12 years, including the three test years | Yes |
 | GRU return forecaster on raw returns | Rank correlation +0.012; hurts Markowitz after costs | Replaced |
 | GRU return forecaster on industry-neutral returns, 1 and 4 weeks | Rank correlation +0.020; still does not pay after costs | Reported |

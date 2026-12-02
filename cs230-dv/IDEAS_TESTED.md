@@ -12,7 +12,8 @@ development (2015-01 to 2020-06, 1000 stocks unless stated) and the test years (
   as the investor gets more cautious.
 - **Why.** Methods that optimize each investor separately can give a cautious investor more of a stock than an
   aggressive one. That is hard to explain to either client.
-- **Result, development.** 0% consistency violations, against 94-98% for Markowitz and DeepPPP. No cost in
+- **Result, development.** 0% consistency violations, against 94-98% for Markowitz and DeepPPP stock by stock
+  (and 0-13% when measured on portfolio risk instead). No cost in
   score: this structure, with no training, has the highest average score (+2.9 %/yr against +0.3 for the best
   baseline; difference +2.6 [-0.5, +6.6]), is ahead in 6 of 6 years, and is significantly better for cautious
   investors (gamma = 35: +5.9 [+2.3, +9.8]).
@@ -21,8 +22,10 @@ development (2015-01 to 2020-06, 1000 stocks unless stated) and the test years (
   investors did not repeat.
 - **Why it holds.** Each portfolio is `x_i * p`. If `x_i <= x_j`, then investor `i` holds no more of any stock
   than investor `j`. The network, the no-trade bands and the loss caps all keep that order.
-- **Prior work.** Networks conditioned on risk aversion exist (DeepPPP; preference-conditioned reinforcement
-  learning). We found none that guarantees the order between investors.
+- **Prior work.** One risky mix for everyone is Tobin's two-fund separation (1958); in theory Markowitz has
+  it, and with costs, caps and learned parts it is lost. Networks conditioned on risk aversion exist (DeepPPP;
+  preference-conditioned reinforcement learning). We found none that enforces the order between investors by
+  architecture.
 
 ### 2. Loss limits that keep the order
 
@@ -45,7 +48,9 @@ development (2015-01 to 2020-06, 1000 stocks unless stated) and the test years (
   only, 1 seed: -1.5 to -0.0) and added to it in one (500 stocks: -0.2 to -1.5), where it was closed while the
   forecast worked and open when it failed. On the test years it stayed closed on 500 stocks, where the
   ungated forecast cost Markowitz 3.4 %/yr, and made no real difference on 1000. It did not change our own
-  policy's score in any run. So it is a safeguard with a guarantee, not a source of gain.
+  policy's score in any run: the policy's weight on the return forecast starts at zero and training is short,
+  so it barely uses the forecast either way. So it is a safeguard for Markowitz with a guarantee, not a source
+  of gain.
 - **Why it holds.** With no skill, the bet is a fair or losing game, and the chance of ever turning 1 into 10 is
   at most 10% (Ville's inequality).
 - **Prior work.** CUSUM charts monitor a manager's alpha, and e-processes are used to test risk forecasts. We
@@ -61,15 +66,18 @@ development (2015-01 to 2020-06, 1000 stocks unless stated) and the test years (
 
 - **Idea.** Train the return forecaster on the return with market and industry moves removed, over 1 and 4
   weeks, with labels masked so the 4-week label never reaches into the year being forecast.
-- **Result.** Rank correlation rose from +0.012 to +0.020. Still too small to pay after costs.
+- **Result.** Rank correlation rose from +0.012 to +0.020. Still too small to pay after costs. The learning
+  curves show why: the network fits a pattern that holds in the year after training and is gone a year later.
 
 ## Ideas from the literature that we tested
 
 | Idea | Source | Result here |
 |---|---|---|
-| FinBERT news sentiment as an input | Araci 2019; many forecasting papers | Improves the risk forecast in 8 of 9 years; does not improve the portfolios in either period |
-| Earnings dates and earnings surprise as inputs | Post-earnings drift literature | Same for the forecast. In the portfolios: no effect in development, +0.9 %/yr on the test |
+| FinBERT news sentiment as an input | Araci 2019; many forecasting papers | No gain we can trace to it: stocks with news are forecast no better than stocks without, and news features in the policy add nothing |
+| Earnings dates and earnings surprise as inputs | Post-earnings drift literature | This is where the risk forecast's gain comes from: +0.60 in QLIKE in weeks with an earnings release (8% of stock-weeks), zero elsewhere. As policy inputs: no effect in development, +0.9 %/yr on the test |
+| News and earnings together, removed from the forecasts and the policy (post-hoc, 500 stocks) | This project | No difference in development; 1 to 3 %/yr worse without them on the test, not tested for significance |
 | GRU on 60 days of prices for volatility | Standard sequence model | Beats the HAR model in 12 of 12 years, test years included. On the test, Markowitz with it still scored no better than with Ledoit-Wolf |
+| GRU against LSTM, Transformer and 1D CNN | Main pipeline, 3 seeds each | Risk: the GRU ranks volatility best with the fewest parameters; the Transformer overfits. Returns: no reliable difference |
 | HAR volatility model | Corsi 2009 | A strong classical reference |
 | Network trained directly on investor utility | DeepPPP (Simon, Weibels and Zimmermann) | As published, fails cautious investors because it cannot hold cash. With cash it is behind ours in development and ahead on the test, neither significantly |
 | LSTM portfolio trained on the Sharpe ratio | Zhang, Zohren and Roberts 2020 | Behind ours for cautious investors (37 stocks) |
@@ -87,11 +95,12 @@ development (2015-01 to 2020-06, 1000 stocks unless stated) and the test years (
 - The skill gate as a way to improve results: mixed in development, a safeguard on the test.
 - Bigger policy networks: better in training, worse later.
 - Consistency by penalty: it never reached zero violations.
-- News as a way to improve the portfolios.
+- News sentiment, as a way to improve either the forecasts or the portfolios.
 - A significant lead for the pre-registered method: +1.1 [-0.8, +3.1] on the test. The development gain for
   cautious investors did not repeat.
 
 ## Still to test
 
-- Smaller forecasters (1 layer, 32 units).
+- Smaller forecasters (1 layer, 32 units), and other learning rates in stage 2.
+- The text of earnings calls.
 - Why the low-risk stock mixes lost in 2023, a year the market rose.
