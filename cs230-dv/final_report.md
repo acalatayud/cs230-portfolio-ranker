@@ -40,7 +40,9 @@
     included. But a more accurate forecast did not mean better portfolios: on the test years, Markowitz with
     it did no better than with the simple Ledoit-Wolf estimate.
   - **The deep return forecaster** has small skill and loses money after trading costs in both periods.
-  - **FinBERT news and earnings** make the risk forecast more accurate. Their effect on the portfolios is
+  - **FinBERT news and earnings** make the risk forecast more accurate. Almost all of that gain is in weeks
+    with an earnings release (8% of stock-weeks); stocks with news gain no more than stocks without, so the
+    earnings calendar is doing the work, not the sentiment (section 9.7). Their effect on the portfolios is
     small and mixed. As inputs to the policy, earnings helped on the test (+0.9) and news did not. Through the
     forecasts, a run added after the test (post-hoc, section 9.8) shows no difference in development and a
     gain of about 1 to 3 %/yr on the test years, not tested for significance.
@@ -619,6 +621,33 @@ Scored after the test run from the saved forecasts (`scripts/score_forecasts_tes
   in development, yet Markowitz built on it scored below Markowitz with Ledoit-Wolf risk (section 9.6). So
   the losses of 2022 and 2023 are unlikely to come from misjudging risk; what does cause them is untested.
 
+**Error analysis: where the risk forecast gains** (1000 stocks, 2012-2023, from the saved forecasts;
+`scripts/error_analysis_forecasts.py`). The gain is the drop in QLIKE, averaged within the group each week,
+with its standard error over weeks.
+
+| Stock-weeks | Share | Gain from news and earnings (over the GRU on prices) | Gain of the GRU on prices over HAR |
+|---|---|---|---|
+| All | 100% | +0.045 ± 0.003 | +0.056 ± 0.006 |
+| Earnings release during the week | 8% | **+0.604 ± 0.028** | +0.232 ± 0.028 |
+| No earnings release | 92% | +0.002 ± 0.003 | +0.042 ± 0.006 |
+| News in the last 5 days | 64% | +0.043 ± 0.003 | +0.057 ± 0.006 |
+| No news in the last 5 days | 36% | +0.051 ± 0.004 | +0.056 ± 0.007 |
+| Most traded third | 33% | +0.037 ± 0.003 | +0.054 ± 0.005 |
+| Least traded third | 33% | +0.051 ± 0.004 | +0.061 ± 0.007 |
+| Calmest third | 33% | +0.050 ± 0.004 | +0.046 ± 0.006 |
+| Most volatile third | 33% | +0.037 ± 0.003 | +0.066 ± 0.007 |
+| Development years | 75% | +0.047 ± 0.004 | +0.058 ± 0.008 |
+| Test years | 25% | +0.039 ± 0.006 | +0.049 ± 0.006 |
+
+- **Almost all of the gain from news and earnings is in earnings weeks.** In the 8% of stock-weeks with an
+  earnings release the forecast improves by 0.60; in the other 92% the gain is zero within error.
+- **Having news does not matter.** Stocks with headlines in the last 5 days gain no more than stocks without.
+  So what helps is knowing that an earnings release is coming, which the model gets from last year's release
+  date, and not the FinBERT sentiment.
+- **The GRU itself gains everywhere**, in every group, and most in earnings weeks and for volatile stocks.
+- **This fits the portfolio results.** A better forecast in 8% of stock-weeks is a real improvement in
+  accuracy and too narrow to move a diversified weekly portfolio much.
+
 ### 9.8 Post-hoc: the whole system without news and earnings (500 stocks)
 
 This run was added after the test results were seen, so it is exploratory and changes nothing in section 9.1.
@@ -684,7 +713,8 @@ Ledoit-Wolf risk come out the same as in the main runs, as they should.
   development, and 3.4 and 0.8 on the test.
 - **Turning a better risk forecast into better portfolios.** Deep risk helped Markowitz in development and did
   not on the test, although the forecast itself was just as accurate there (section 9.7).
-- **News, the original idea.** FinBERT features improve the risk forecast's accuracy. In the portfolios the
+- **News, the original idea.** The risk forecast improves with news and earnings, but the error analysis
+  puts the gain in earnings weeks and finds none from having news (section 9.7). In the portfolios the
   effect is not established: none in development, and a post-hoc gain of 1 to 3 %/yr on the test years that
   was not tested for significance (section 9.8). Earnings features in the policy helped a little on the test
   and not in development.
@@ -724,7 +754,7 @@ Ledoit-Wolf risk come out the same as in the main runs, as they should.
 
 The original idea, FinBERT sentiment and earnings feeding a deep model that predicts stocks, is not new, and on
 our data its return predictions are too weak to earn money after costs. News and earnings sharpen the risk
-forecast; whether that reaches the portfolios is not established (no difference in development, a post-hoc
+forecast, almost entirely in earnings weeks and through the earnings calendar, not the sentiment; whether that reaches the portfolios is not established (no difference in development, a post-hoc
 gain on the test years).
 
 What we can stand behind is the policy's structure: one stock mix shared by all investors and a share invested
