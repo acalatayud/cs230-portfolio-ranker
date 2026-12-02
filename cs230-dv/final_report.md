@@ -1,27 +1,30 @@
 # Goal-consistent portfolios for many investors, with deep forecasts from news and earnings
 
-Working report. Status: 2026-12-01.
+Working report. Status: 2026-12-02.
 
-> **Read this first.** The v2 numbers below come from 1-seed development previews (2015-01 to 2020-06). The final
-> 3-seed runs, the price-only comparison and the 2021-2023 test years are still to come; each place that will
-> change is marked **[pending]**. Details and sources for every number are in `EXPERIMENTS.md`.
+> **Read this first.** The stage 2 numbers are from the final development runs: 3 seeds, 2015-01 to 2020-06,
+> 500 and 1000 stocks (`experiments/v2_dev_500`, `v2_dev_1000`, `v2_dev_1000_cost25`). Still to come, and marked
+> **[pending]**: the 2021-2023 test years.
 
 ## 1. Summary
 
 - **Question.** Can one model recommend a weekly stock portfolio for investors with different goals (risk aversion,
   loss aversion, loss limits), using news sentiment (FinBERT) and earnings reports, and do better than the
   milestone's Markowitz baseline and published deep-learning portfolios?
-- **What we built.** A small policy network with three guarantees that hold by construction, fed by two deep
-  forecasters (GRUs on prices, FinBERT news and earnings).
+- **What we built.** A policy with three guarantees that hold by construction: one shared stock mix, and a share
+  invested per investor that can only fall with caution. It is fed by two deep forecasters (GRUs on prices,
+  FinBERT news and earnings).
 - **What we found.**
-  - The policy is the only method with no consistency violations (0% against 80-98%).
-  - It has the highest average score of all strategies, but its lead over the strongest fair baseline is not
-    statistically significant (+1.6 %/yr [-2.3, +6.8] on 1000 stocks).
-  - It is clearly better for cautious investors and slightly worse for aggressive ones.
+  - The policy is the only method with no consistency violations (0% against 94-98%).
+  - Its structure alone, with the deep risk forecast and no training, is the best strategy we tested: +2.9 %/yr
+    on average on 1000 stocks, against +0.3 for the strongest baseline. The difference is +2.6 [-0.5, +6.6]: not
+    significant on average, but it holds in 6 of 6 years and is significant for the cautious investors
+    (gamma = 35: +5.9 [+2.3, +9.8]).
+  - Training the policy does not help. The trained version scores +1.8, trades twice as much and holds less
+    stock.
   - The deep risk forecaster beats the classical HAR model in 9 of 9 years.
-  - The deep return forecaster has real but small skill, and does not pay after trading costs.
-  - FinBERT news and earnings make the risk forecast more accurate, but the portfolios are no better with them
-    than with prices alone.
+  - The deep return forecaster has real but small skill, and loses money after trading costs.
+  - FinBERT news and earnings make the risk forecast more accurate, but the portfolios are no better with them.
   - The large gains reported at the milestone stage did not survive a corrected protocol and fair baselines.
 
 ## 2. Datasets
@@ -66,13 +69,13 @@ industry codes are current, not historical. News coverage is thinner before 2013
 - **Score.** Each week `U = return - gamma/2 * return^2 - kappa * loss - cost * turnover`, with 10 bp trading cost
   and at most 10% in one stock. **CE = 52 x average U**, in % per year: the guaranteed return the investor would
   accept instead of the strategy. Cash scored +1.1 %/yr over the development period.
-- **Comparison.** Ours minus each strategy on the same weeks, with a 95% interval from a paired 4-week block
-  bootstrap, and Holm correction across the seven investors.
+- **Comparison.** Differences on the same weeks, with a 95% interval from a paired 4-week block bootstrap, and
+  Holm correction across the seven investors.
 - **Other measures.** Consistency violations, loss-limit breaches, turnover, drawdown, CE by year.
 
 ## 4. Approach
 
-### 4.1 The final system
+### 4.1 The system
 
 ```
  Headlines        SEC filings        Daily prices, volume
@@ -88,24 +91,27 @@ industry codes are current, not historical. News coverage is thinner before 2013
           Skill gate: the return forecast passes only
           while a running test shows it has skill
                        |
-          Certified ranker (760 parameters)
-            one shared stock mix x a cash share per investor
-            + loss-limit controller
+          Policy
+            one shared stock mix x a share invested per investor
+            + no-trade bands + loss-limit controller
                        |
           A portfolio for each investor
 ```
 
-| Stage | Details |
+| Part | Details |
 |---|---|
 | FinBERT | `ProsusAI/finbert`, pretrained, not fine-tuned. Score = P(positive) - P(negative) per headline. Features: 5-day sentiment, sentiment change, unusual news volume, has-news; market-wide sentiment and volume. |
 | Earnings | Latest announcement return (3 days around the 8-K, minus SPY), days since it, standardized earnings surprise (SUE), announcement expected next week. |
-| Risk forecaster | 2-layer GRU (64 units) over 60 days + 32-unit MLP on 17 weekly features. Loss: QLIKE on realized variance. Refit every year; 3 seeds averaged. |
-| Return forecaster | Same network, two heads. Target: return minus market and industry moves, scaled by volatility, over 1 week and 4 weeks. Loss: minus the weekly rank correlation. |
+| Risk forecaster | 2-layer GRU (64 units) over 60 days + 32-unit layer on 17 weekly features. Loss: QLIKE on realized variance. Refit every year; 3 seeds averaged. |
+| Return forecaster | Same network, two outputs. Target: return minus market and industry moves, scaled by volatility, over 1 week and 4 weeks. Loss: minus the weekly rank correlation. |
 | Skill gate | A sequential test on the forecast's weekly rank IC (section 6.3). |
-| Certified ranker | Starts from a cost-aware Markowitz mix built with the deep risk forecast; a linear tilt over 18 stock features; an exposure head (8 -> 32 -> 3) and a no-trade-band head (8 -> 32 -> 2). Trained on 13-week simulations of each investor's own utility; the number of epochs is chosen walk-forward. |
+| Policy, structure | A cost-aware Markowitz mix built with the deep risk forecast, shared by all investors. Each investor's share invested follows a fixed rule that falls with risk aversion and forecast risk. No-trade bands, and a controller that caps exposure after losses. Nothing here is trained. |
+| Policy, trained ("certified ranker", 760 parameters) | The same structure with learned adjustments: a linear tilt of the mix over 18 stock features, a share-invested network (8 -> 32 -> 3) and a band network (8 -> 32 -> 2). Trained on 13-week simulations of each investor's utility; epochs chosen walk-forward. |
+
+We report the policy both ways. The guarantees come from the structure, so they hold with and without training.
 
 **Why this shape.** The forecasters learn from about 1000 stocks x 450 weeks, so capacity goes there. The policy
-learns from a few hundred weeks, so it is tiny, and its fixed structure is what makes the guarantees hold.
+sees a few hundred weeks, so it is tiny, and its fixed structure is what makes the guarantees hold.
 
 ### 4.2 Baselines
 
@@ -122,7 +128,7 @@ learns from a few hundred weeks, so it is tiny, and its fixed structure is what 
 
 ## 5. What we tried, in order
 
-Steps 1-10 are stage 1; steps 11-17 are stage 2.
+Steps 1-10 are stage 1; steps 11-18 are stage 2.
 
 | # | What we tried | Universe | Result | Kept? |
 |---|---|---|---|---|
@@ -137,17 +143,16 @@ Steps 1-10 are stage 1; steps 11-17 are stage 2.
 | 9 | Published methods reimplemented: DeepPPP (Simon et al. 2025), LSTM portfolio DLPO (Zhang et al. 2020) | 37 stocks | Ours ahead in all 16 comparisons under the stage 1 protocol, where both were fully invested (see section 7) | Baselines kept, corrected in stage 2 |
 | 10 | 100, 500 and 1000 stocks | panel | Ours highest at every size under the stage 1 protocol (section 7) | 500 and 1000 kept |
 | 11 | **Review and corrected protocol** (section 7) | all | The stage 1 headline gains were inflated | Yes |
-| 12 | FinBERT news and SEC earnings as inputs | panel | They improve the risk forecast in 8 of 9 years (volatility IC 0.614 against 0.600 on prices only) and do not improve the return forecast. They do not improve the portfolios: ours scores +1.6 with them and +2.2 without, within noise | Kept as the planned configuration; prices only reported beside it |
+| 12 | FinBERT news and SEC earnings as inputs | panel | They improve the risk forecast in 8 of 9 years (1-seed comparison) and not the return forecast. Removing either from the policy changes its score by 0.1 %/yr | Reported both ways |
 | 13 | Deep risk forecaster (GRU) | 1000 stocks | Beats HAR in 9 of 9 years | **Yes** |
 | 14 | Deep return forecaster v1 (raw return target) | 1000 stocks | Rank IC +0.012; made Markowitz 5.8 %/yr worse | Replaced |
-| 15 | Deep return forecaster v2 (industry-neutral, 2 horizons) | 1000 stocks | Rank IC +0.019; made Markowitz 2.7 %/yr worse | Yes |
-| 16 | **Skill gate** on the return forecast | 500 and 1000 stocks | Mixed: for Markowitz it cut the loss from the forecast in two runs (1000 stocks: -2.7 to -0.7) and added to it in one (500 stocks: +0.0 to -1.1). No change to our policy's score. | Yes, as a safeguard with a guarantee, not as a gain |
-| 17 | Fair published baseline: DeepPPP with cash | panel | DeepPPP improves from -15.0 to -4.4 %/yr | Yes |
+| 15 | Deep return forecaster v2 (industry-neutral, 2 horizons) | 1000 stocks | Rank IC +0.020; made Markowitz 4.4 %/yr worse | Reported |
+| 16 | **Skill gate** on the return forecast | 500 and 1000 stocks | Mixed: for Markowitz it halved the loss from the forecast on 1000 stocks (-4.1 to -2.2) and added to it on 500 (-0.2 to -1.5). No change to our policy's score | As a safeguard with a guarantee, not as a gain |
+| 17 | Fair published baseline: DeepPPP with cash | panel | DeepPPP improves from -14.8 to -4.5 %/yr | Yes |
+| 18 | **Ablations**: structure only, no gate, no news, no earnings, HAR risk, stage 1 inputs | 500 and 1000 stocks | The structure without training scores highest in both universes (+1.9 and +2.9) | **Structure only is the headline** |
 
 **Also done in stage 1:** ablations (no controller, no bands, cost-free mix, untrained, early-stopped on 2018),
-3-seed averaging, and train / train-dev / dev diagnostics. The code was restructured around `build_dataset.py`,
-`train.py` and `evaluate.py`, with one `params.json` per experiment and a golden test that checks the tables
-reproduce exactly.
+3-seed averaging, and train / train-dev / dev diagnostics.
 
 **Discussed but not done:** deep RL (PPO), a CNN on chart images, a pretrained sequence encoder, a capacity sweep
 of the forecasters, other dropout values, fine-tuning FinBERT, monthly rebalancing, prices for 2024-2026. A size
@@ -159,11 +164,11 @@ ablation of the risk forecaster is the cheapest addition.
 
 Every investor with the same allowed stocks holds the same mix; only the share invested differs, and it can only
 fall as the investor gets more cautious. So a more cautious investor never holds more of any stock. Methods that
-optimize each investor separately break this in 80-98% of weeks.
+optimize each investor separately break this in 94-98% of investor pairs and weeks.
 
-*Why it holds.* Each portfolio is `x_i * p`: a shared mix `p` times an exposure `x_i`. The exposure network is
-monotone in risk aversion and loss aversion, and the loss-limit caps are applied in order of caution. So
-`x_i <= x_j` whenever investor `i` is more cautious than `j`, and then `x_i * p <= x_j * p` stock by stock.
+*Why it holds.* Each portfolio is `x_i * p`: a shared mix `p` times an exposure `x_i`. The exposure is monotone
+in risk aversion and loss aversion, and the loss-limit caps are applied in order of caution. So `x_i <= x_j`
+whenever investor `i` is more cautious than `j`, and then `x_i * p <= x_j * p` stock by stock.
 
 ### 6.2 Loss limits for every investor at once (C2)
 
@@ -176,7 +181,7 @@ still holds. The share of weeks beyond the investor's loss limit `L` is at most
 weeks bounds the number of breaches, and `theta` cannot fall far below `log L`, because an exposure of at most `L`
 cannot lose more than `L`.
 
-### 6.3 Skill gate (C3), added after the previews
+### 6.3 Skill gate (C3)
 
 - Each finished week gives the forecast's rank IC, a number in [-1, 1].
 - A running bet `M = prod (1 + lambda * IC)` tracks the evidence, with stakes set from earlier weeks only.
@@ -190,8 +195,8 @@ portfolio policy; the claim is "to our knowledge", based on a short search.
 
 ### 6.4 One model for investors it never saw
 
-The policy trains on four investors and is evaluated on two others (gamma = 5, 26). DeepPPP needs one network per
-investor and is trained directly on those two.
+The policy is evaluated on two investors (gamma = 5, 26) that the trained version never trains on. DeepPPP needs
+one network per investor and is trained directly on those two.
 
 ## 7. Stage 1 results, and what the review found in them
 
@@ -229,117 +234,122 @@ the lead should not be trusted.
 | News and earnings never reached the ranker | The original idea was untested |
 | 77 validation weeks, mostly the COVID period, looked at many times | Wide intervals and selection risk |
 
-**Before and after:**
+**Before and after** (the trained ranker minus the Markowitz baseline, average CE):
 
-| Ours minus the Markowitz baseline, average CE | Stage 1 | Stage 2 |
+| | Stage 1 | Stage 2 |
 |---|---|---|
-| 500 stocks | +16.3 [-7, 60] | +0.5 [-2.1, +3.6] |
-| 1000 stocks | +24.1 [-9, 86] | +1.6 [-2.3, +6.8] |
+| 500 stocks | +16.3 [-7, 60] | +0.6 [-1.8, +3.4] |
+| 1000 stocks | +24.1 [-9, 86] | +1.5 [-2.1, +6.4] |
 
 The two columns differ in baseline (no risk forecast against our deep risk forecast), period (77 against 286
 weeks), investors (4 against 7) and the bug fixes, so the drop cannot be assigned to one cause. What stage 1 got
-right, and stage 2 confirms, is the design: guarantees by structure, the cost-aware mix, walk-forward selection,
-and the finding that the risk forecast is useful while return forecasts are not.
+right, and stage 2 confirms, is the design: guarantees by structure, the cost-aware mix, and the finding that
+the risk forecast is useful while return forecasts and policy training are not.
 
-## 8. Results (1-seed previews, 2015-01 to 2020-06) **[pending: final 3-seed runs]**
+## 8. Results (3 seeds, 2015-01 to 2020-06, 286 weeks)
 
-### 8.1 Forecasters (1000 stocks, 2012-2020)
+### 8.1 Forecasters (1000 stocks, 2012-2020, out of sample every year)
 
 | | Deep (ours) | HAR | Trailing volatility |
 |---|---|---|---|
-| Volatility rank IC, range over years | **0.57-0.65** | 0.52-0.60 | 0.47-0.57 |
+| Volatility rank IC, average | **0.616** | 0.566 | 0.519 |
+| Volatility rank IC, range over years | **0.56-0.65** | 0.52-0.60 | 0.47-0.57 |
 | Lowest QLIKE | **9 of 9 years** | 0 | 0 |
 
 | Return forecaster | Average rank IC | Negative years | IC on the industry-neutral return |
 |---|---|---|---|
-| v1 | +0.012 | 2016, 2017 | not measured |
-| v2 | +0.019 | 2016, 2019 | +0.034, positive in 9 of 9 years |
+| v1 (1 seed) | +0.012 | 2016, 2017 | not measured |
+| v2 (3 seeds) | +0.020 | 2016, 2019 | +0.037, positive in 9 of 9 years |
+
+The return forecast's yearly t-statistic is above 2 in only two years (2014, 2015).
 
 **Do FinBERT news and earnings help the forecasts?** The same forecaster trained on prices only (9 weekly
-features, no news in the 60-day sequence), 1 seed, averages over 2012-2020:
+features, no news in the 60-day sequence), 3 seeds:
 
-| Forecast | HAR | GRU, prices only | GRU, prices + news + earnings |
+| Forecast, average 2012-2020 | HAR | GRU, prices only | GRU, prices + news + earnings |
 |---|---|---|---|
-| Volatility rank IC | 0.566 | 0.600 | **0.614** |
-| QLIKE (lower is better), gain over HAR | 0 | 0.054 | **0.104** |
-| Return rank IC | n/a | +0.017 | +0.019 |
-| Return rank IC, industry-neutral | n/a | +0.035 | +0.034 |
+| Volatility rank IC | 0.566 | 0.601 | **0.616** |
+| QLIKE (lower is better), gain over HAR | 0 | 0.058 | **0.105** |
+| Return rank IC | n/a | +0.018 | +0.020 |
+| Return rank IC, industry-neutral | n/a | +0.035 | +0.037 |
 
-- **Risk: yes.** News and earnings improve the volatility forecast in 8 of 9 years (all but 2020). About half of
-  the deep model's gain over HAR comes from the GRU on prices and half from adding news and earnings.
+- **Risk: yes.** News and earnings improve the volatility forecast in 8 of 9 years (all but 2020). Of the deep
+  model's gain over HAR, a little over half comes from the GRU on prices and the rest from news and earnings.
 - **Returns: no.** The return forecast is as good without them.
 
 ### 8.2 Strategies: average CE over the seven investors, % per year
 
-| Strategy | 500 stocks | 1000 stocks |
+| Strategy | 500 stocks | 1000 stocks | 1000 stocks, 25 bp cost beyond the top 500 |
+|---|---|---|---|
+| All cash | +1.1 | +1.1 | +1.1 |
+| SPY + cash | +0.3 | +0.3 | +0.3 |
+| Markowitz, Ledoit-Wolf (milestone) | -1.8 | -2.2 | -2.3 |
+| Markowitz + HAR risk | -0.3 | -0.5 | -0.6 |
+| Markowitz + deep risk (strongest baseline) | +0.7 | +0.3 | +0.1 |
+| Markowitz + deep risk + deep returns | -0.2 | -4.1 | -5.0 |
+| Markowitz + deep risk + gated deep returns | -1.5 | -2.2 | -2.7 |
+| **Ours, structure only** | **+1.9** | **+2.9** | not run |
+| Ours, trained | +1.3 | +1.8 | +1.6 |
+| DeepPPP as published | -14.0 | -14.8 | -15.6 |
+| DeepPPP + cash | -6.5 | -4.5 | -4.9 |
+
+Differences in average CE, with 95% intervals:
+
+| | 500 stocks | 1000 stocks |
 |---|---|---|
-| All cash | +1.1 | +1.1 |
-| SPY + cash | +0.3 | +0.3 |
-| Markowitz, Ledoit-Wolf (milestone) | -1.8 | -2.2 |
-| Markowitz + HAR risk | -0.3 | -0.5 |
-| Markowitz + deep risk | +0.7 | +0.0 |
-| Markowitz + deep risk + deep returns | -1.8 | -2.7 |
-| Markowitz + deep risk + gated deep returns | not run | -0.7 |
-| **Certified ranker (ours)** | **+1.2** | **+1.6** |
-| DeepPPP as published | -14.7 | -15.0 |
-| DeepPPP + cash | -6.6 | -4.4 |
+| Structure only minus Markowitz + deep risk | +1.2 [-1.3, +4.1] | +2.6 [-0.5, +6.6] |
+| Trained minus Markowitz + deep risk | +0.6 [-1.8, +3.4] | +1.5 [-2.1, +6.4] |
+| Trained minus structure only | -0.6 [-1.8, +0.6] | -1.1 [-2.9, +0.9] |
 
-The 500-stock column is from the first preview (return forecaster v1, no gate); the 1000-stock column is from the
-second (v2, with the gate). Ours scored +1.6 on 1000 stocks in both.
+With 25 bp costs for the less liquid half, the trained policy's lead is unchanged: +1.5 [-2.1, +6.4]. The
+1000-stock result does not come from trading small stocks cheaply.
 
-Ours minus Markowitz + deep risk: **+0.5 [-2.1, +3.6]** on 500 stocks, **+1.6 [-2.3, +6.8]** on 1000.
+**By year** (1000 stocks, average CE):
 
-**The whole system without news and earnings** (1000 stocks; price-only forecaster, ranker and DeepPPP;
-`experiments/v2_preview2_1000_price/`):
+| | 2015 | 2016 | 2017 | 2018 | 2019 | 2020 (to June) |
+|---|---|---|---|---|---|---|
+| Markowitz + deep risk | -7.0 | +9.6 | +10.0 | -11.2 | +10.5 | -20.9 |
+| Ours, structure only | -4.9 | +11.7 | +11.5 | -9.4 | +13.9 | -14.0 |
+| Ours, trained | -4.5 | +9.9 | +7.1 | -8.0 | +11.1 | -12.1 |
 
-| Average CE, % per year | With news and earnings | Prices only |
-|---|---|---|
-| Markowitz + HAR risk (uses neither) | -0.5 | -0.5 |
-| Markowitz + deep risk | +0.0 | +0.9 |
-| Markowitz + deep risk + deep returns | -2.7 | -1.5 |
-| Markowitz + deep risk + gated deep returns | -0.7 | -0.0 |
-| **Certified ranker (ours)** | **+1.6** | **+2.2** |
-| DeepPPP + cash | -4.4 | -4.2 |
-| Ours minus Markowitz + deep risk | +1.6 [-2.3, +6.8] | +1.2 [-2.4, +6.2] |
-| Consistency violations, ours | 0.0% | 0.0% |
-| Skill gate open, share of weeks by year 2015-2020 | 49, 65, 90, 100, 96, 96% | 0, 25, 0, 8, 0, 0% |
-
-- **News and earnings do not improve the portfolios.** Every strategy that reads the deep forecasts scores the
-  same or slightly higher without them. The differences (0.2 to 1.2 %/yr) are within what one seed can produce,
-  so the finding is "no measurable benefit", not "harmful".
-- **The better risk forecast does not carry through.** News and earnings raise the volatility rank IC in 8 of 9
-  years, but the one year they do not is 2020, the year with the largest swings in CE.
-- **Our result does not depend on them.** Ours has the highest average CE and no consistency violations with
-  and without news and earnings, and the same lead over Markowitz + deep risk.
-- **The gate treats the two return forecasts differently.** With news and earnings the forecast passes the skill
-  test from 2017; on prices alone it almost never does, although the average rank ICs are close (+0.019 and
-  +0.017). The test is sensitive to how steady the weekly IC is, so this is weak evidence that news and earnings
-  make the return signal steadier. Neither forecast pays after costs.
+The structure alone is ahead of the baseline in all six years; the trained policy in five.
 
 ### 8.3 By investor (1000 stocks, CE in % per year)
 
-| Investor | Ours | Markowitz + deep risk | DeepPPP + cash |
-|---|---|---|---|
-| gamma = 3 | +7.3 | **+9.3** | +3.4 |
-| gamma = 5 (never trained on) | +5.7 | **+7.0** | -0.7 |
-| gamma = 9 | **+2.2** | +1.5 | -4.5 |
-| gamma = 18 | **+0.1** | -2.0 | -7.1 |
-| gamma = 26 (never trained on) | **-0.5** | -4.6 | -7.3 |
-| gamma = 35 | **-1.0** | -7.0 | -9.0 |
-| gamma = 9, loss-averse | **-2.6** | -4.0 | -5.8 |
+| Investor | Markowitz + deep risk | Ours, structure only | Ours, trained | DeepPPP + cash | Structure only minus Markowitz |
+|---|---|---|---|---|---|
+| gamma = 3 | **+9.7** | +8.4 | +7.4 | +2.2 | -1.3 [-7.8, +5.8] |
+| gamma = 5 (never trained on) | **+7.1** | +6.2 | +5.8 | -0.7 | -0.9 [-5.5, +5.3] |
+| gamma = 9 | +2.0 | **+4.6** | +3.1 | -4.4 | +2.6 [-1.2, +7.8] |
+| gamma = 18 | -1.8 | **+2.0** | +0.2 | -8.6 | +3.9 [+0.9, +7.0] |
+| gamma = 26 (never trained on) | -4.5 | **-0.0** | -0.6 | -6.8 | +4.5 [+1.3, +7.8] |
+| gamma = 35 | -6.8 | **-0.9** | -1.5 | -6.9 | +5.9 [+2.3, +9.8] |
+| gamma = 9, loss-averse | -3.6 | **-0.1** | -1.9 | -6.4 | +3.5 [-0.7, +9.2] |
 
-For gamma = 35, ours earns the same return as Markowitz + deep risk (2.0% against 1.9% a year) with half the
-volatility (4.1% against 8.4%), a third of the loss-limit breaches (1.0% against 3.8%) and less than half the
-maximum drawdown (5.8% against 13.4%). These four figures are from the first 1000-stock preview.
+After Holm correction across the seven investors, the gain is significant at 5% for gamma = 35 (p = 0.03) and
+close for gamma = 18 and 26 (p = 0.06). On 500 stocks the same pattern appears but no single investor is
+significant.
 
-### 8.4 Consistency violations (1000 stocks)
+For gamma = 35:
 
-| Strategy | Share of investor pairs x weeks where the more cautious investor held more of a stock |
-|---|---|
-| **Ours** | **0.0%** |
-| Markowitz, all versions | 94% |
-| DeepPPP as published | 93.9% |
-| DeepPPP + cash | 83.4% |
+| | Return, % a year | Volatility | Weeks beyond the loss limit | Maximum drawdown |
+|---|---|---|---|---|
+| Markowitz + deep risk | 2.2 | 8.4% | 4.2% | 13.3% |
+| Ours, structure only | 4.4 | 6.3% | 2.8% | 10.1% |
+| Ours, trained | 1.8 | 4.3% | 1.7% | 6.6% |
+
+No strategy beats cash (+1.1) for the two most cautious investors over this period.
+
+### 8.4 Consistency violations
+
+Share of investor pairs x weeks where the more cautious investor held more of a stock:
+
+| Strategy | 500 stocks | 1000 stocks |
+|---|---|---|
+| **Ours, every version** | **0.0%** | **0.0%** |
+| Markowitz, every version | 94% | 94% |
+| DeepPPP as published | 98.0% | 98.0% |
+| DeepPPP + cash | 95.7% | 94.6% |
 
 ### 8.5 Skill gate
 
@@ -347,113 +357,108 @@ Share of weeks open, by year 2015-2020, and what the gate did to Markowitz + dee
 
 | Run | Gate open | Ungated | Gated | Without the return forecast |
 |---|---|---|---|---|
-| 1000 stocks, news and earnings | 49, 65, 90, 100, 96, 96% | -2.7 | **-0.7** | +0.0 |
-| 1000 stocks, prices only | 0, 25, 0, 8, 0, 0% | -1.5 | **-0.0** | +0.9 |
-| 500 stocks, news and earnings | 15, 40, 2, 25, 8, 0% | **+0.0** | -1.1 | +0.7 |
+| 1000 stocks | 51, 65, 90, 100, 96, 96% | -4.1 | **-2.2** | +0.3 |
+| 500 stocks | 15, 40, 19, 19, 4, 0% | **-0.2** | -1.5 | +0.7 |
+| 1000 stocks, prices only (1 seed) | 0, 25, 0, 8, 0, 0% | -1.5 | **-0.0** | +0.9 |
 
 The gate helped in two runs and hurt in one. On 500 stocks it was mostly closed in 2015, when the forecast
-worked, and open for 40% of 2016, when it failed: a test that waits for evidence reacts late. In all three runs
-the baseline is best with no return forecast at all. For our own policy the gate changes nothing measurable.
+worked, and open for 40% of 2016, when it failed: a test that waits for evidence reacts late. In every run the
+baseline is best with no return forecast at all. For our own policy the gate changes nothing (difference 0.0).
 
-### 8.6 Ablations of our policy (500 stocks, 1 seed, `experiments/v2_preview2_500_ablations/`)
+### 8.6 Ablations of our policy (average CE, % per year)
 
-| Variant | Average CE | Ours minus it |
+| Variant | 500 stocks | 1000 stocks |
 |---|---|---|
-| Untrained (structure only, no learning) | +1.8 | -0.6 [-1.7, +0.7] |
-| Without news | +1.4 | -0.2 [-1.1, +0.9] |
-| Without earnings | +1.3 | -0.1 [-1.2, +1.0] |
-| **Ours (full)** | **+1.2** | |
-| Without the skill gate | +1.2 | +0.0 [-0.0, +0.0] |
-| HAR risk, no return forecast | +0.9 | +0.3 [-2.1, +2.7] |
-| Prices only, Ledoit-Wolf risk (stage 1 inputs) | +0.7 | +0.6 [-2.2, +3.3] |
-| Markowitz + deep risk (best baseline) | +0.7 | +0.5 [-2.1, +3.5] |
-| Markowitz, Ledoit-Wolf | -1.8 | +3.0 [-3.2, +12.1] |
+| **Structure only (no training)** | **+1.9** | **+2.9** |
+| Trained, without earnings | +1.5 | +1.9 |
+| Trained (full) | +1.3 | +1.8 |
+| Trained, without the skill gate | +1.3 | +1.8 |
+| Trained, without news | +1.2 | +1.7 |
+| Trained, HAR risk, no return forecast | +1.0 | +1.3 |
+| Trained, prices only, Ledoit-Wolf risk (stage 1 inputs) | +1.0 | +1.8 |
+| Markowitz + deep risk (strongest baseline) | +0.7 | +0.3 |
+| Markowitz, Ledoit-Wolf | -1.8 | -2.2 |
 
-Every variant of our policy has 0% consistency violations.
+Every variant of our policy has 0% consistency violations, and every variant is ahead of every Markowitz
+version in both universes.
 
-- **No single input matters measurably.** All seven variants lie between +0.7 and +1.8, and every difference has
-  an interval that includes zero.
-- **Training the policy does not help.** The untrained structure scores highest. This matches stage 1.
-- **The structure is what carries the result.** With the same simple inputs (prices, Ledoit-Wolf risk), our
-  structure scores +0.7 where Markowitz scores -1.8.
-- **The deep risk forecast helps Markowitz more than it helps us:** +2.5 for Markowitz (-1.8 to +0.7), about +0.5
-  for ours (+0.7 to +1.2). Our exposure rule already corrects for misjudged risk.
+- **Training the policy does not help.** The structure alone scores highest in both universes. Training makes
+  the policy trade more (weekly turnover 7.9% against 3.3% for gamma = 9) and hold less stock (26% against 54%
+  invested for gamma = 35). This matches stage 1.
+- **No single input matters measurably.** Removing news, earnings or the gate changes the score by 0.1 or less,
+  with intervals of about +-0.8 around zero.
+- **The structure carries the result.** With stage 1's simple inputs it still scores +1.0 and +1.8, where
+  Markowitz with the same inputs scores -1.8 and -2.2.
+- **The deep risk forecast helps Markowitz** (-2.2 with Ledoit-Wolf, -0.5 with HAR, +0.3 with deep risk on 1000
+  stocks), though these steps are not significant on their own.
 
 ## 9. What worked
 
-- **Guarantees by construction.** Zero consistency violations on real data, at no measurable cost in score.
-- **Deep learning for risk.** The GRU beats HAR every year, and lifts Markowitz from -2.2 (Ledoit-Wolf) to -0.5
-  (HAR) to +0.0 (deep) on 1000 stocks.
-- **Structure over capacity.** The shared mix, the exposure head, exact caps and the cost-aware starting mix
-  account for the policy's result; walk-forward chooses 0-6 epochs of training.
-- **Generalizing across goals.** Investors never seen in training score between their trained neighbours.
-- **Serving cautious investors.** The lead grows with caution: -2.0 at gamma = 3 to +6.0 at gamma = 35.
-- **The skill gate's guarantee.** It holds by construction. Its practical effect is mixed (see "What did not
-  work").
+- **Guarantees by construction.** Zero consistency violations on real data, at no cost in score.
+- **The structure.** One shared cost-aware mix, a share invested that falls with caution, no-trade bands and the
+  loss-limit controller. It is ahead of the strongest baseline in 6 of 6 years on 1000 stocks.
+- **Deep learning for risk.** The GRU beats HAR every year.
+- **Serving cautious investors.** The lead grows with caution: -1.3 at gamma = 3 to +5.9 at gamma = 35, and it
+  is significant at the cautious end.
+- **Robust to costs.** The lead is unchanged with 25 bp costs on the less liquid half.
 - **A stricter evaluation.** 286 weeks with yearly retraining, fair baselines, and look-ahead tests.
 
 ## 10. What did not work
 
-- **Predicting weekly returns well.** Every return model is near noise. The best has rank IC +0.019 and loses
-  money in Markowitz after 10 bp costs, even behind the gate (-0.7 against +0.0 without it).
-- **Beating the best baseline on average.** The lead is +0.5 to +1.6 %/yr with intervals that include zero.
-- **Training the policy.** On 500 stocks the untrained structure scores +1.8 and the trained policy +1.2. The
-  learning in the policy adds nothing measurable; the deep learning that works is the risk forecaster.
-- **The skill gate as a way to improve results.** It helped Markowitz in two runs and hurt in one, because it
-  opens only after the evidence is in. It never changed our own policy's score.
-- **Aggressive investors.** Markowitz + deep risk is ahead for gamma = 3 and 5. The gap is the first half of
-  2020: ours cut exposure in the COVID crash and re-entered slowly. We did not tune on that one event.
+- **Predicting weekly returns well.** The best model has rank IC +0.020 and costs Markowitz 4.4 %/yr on 1000
+  stocks after 10 bp costs. Behind the gate it still costs 2.5.
+- **Training the policy.** 760 parameters trained on each investor's utility score 0.6 to 1.1 %/yr below the
+  same structure left untrained. The deep learning that works is the risk forecaster.
+- **A significant lead on average.** +2.6 [-0.5, +6.6] on 1000 stocks and +1.2 [-1.3, +4.1] on 500.
+- **The skill gate as a way to improve results.** It helped Markowitz in two runs and hurt in one. It never
+  changed our own policy's score.
+- **Aggressive investors.** Markowitz + deep risk is ahead for gamma = 3 and 5, within noise.
 - **Beating cash clearly.** No strategy is significantly better than cash over the development period.
 - **Bigger policy networks, consistency by penalty, a scalar trade gate, early stopping on one year.** All
   dropped (section 5).
 - **The milestone-stage headline.** It rested on a weak baseline, handicapped published baselines and three bugs.
 - **News and earnings, the original idea.** They improve the risk forecast's accuracy, but not the return
-  forecast (rank IC +0.019 with them, +0.017 without) and not the portfolios (ours +1.6 with them, +2.2 without;
-  Markowitz + deep risk +0.0 and +0.9). On this data, FinBERT sentiment and earnings surprises add no measurable
+  forecast and not the portfolios. On this data, FinBERT sentiment and earnings surprises add no measurable
   value for investors beyond what prices already carry.
 
 ### 10.1 Threats to validity
 
-| Threat | Applies to | What we did about it |
-|---|---|---|
-| The wins over Markowitz are not statistically significant | Both stages | Reported with intervals; the claim is "matches", not "beats" |
-| Wins for several investors and universe sizes are not independent: they share one market path | Both stages | Averages and per-year results reported; Holm correction across investors in stage 2 |
-| Stage 1 compared against a Markowitz with no risk forecast on 500 and 1000 stocks | Stage 1 | Stage 2 gives Markowitz our own deep risk forecast |
-| The published baselines could not hold cash | Stage 1 | Stage 2 adds DeepPPP + cash |
-| Training the policy adds little: on 37 stocks the untrained structure scored -1.0 against -2.1 trained | Both stages | Stated; walk-forward may choose 0 epochs; the final runs include the untrained ablation |
-| The period includes the March 2020 crash, which favours strategies that hold less stock | Both stages | 286 weeks instead of 77; results by year; still one crash in the sample |
-| Validation weeks were used to make design decisions | Stage 1, and stage 2's development years | The 2021-2023 test years are untouched and will be run once after pre-registration |
-| The 1000-stock universe was promoted after it scored best | Stage 1 | 500 stocks stays the primary universe; a 25 bp cost check for 1000 |
-| Stage 1's panel runs used early stopping on 2018, not walk-forward, and only 4 investors | Stage 1 | Stage 2 uses strict walk-forward and 7 investors |
-| Cash beat every strategy for the most cautious investors in stage 1's window, and no strategy clearly beats cash in stage 2's | Both stages | Stated; cash is a row in every table |
-| Only surviving companies are in the price data; the 37 stocks were picked today as large firms | Both stages | Not fixable with this data; stated |
-| A flat 10 bp cost is optimistic for less liquid stocks | Both stages | The 25 bp check **[pending]** |
-| Results so far are from one seed | Stage 2 previews | Final runs use 3 seeds **[pending]** |
+| Threat | What we did about it |
+|---|---|
+| The lead over Markowitz is not significant on average | Reported with intervals; the claim on average is "matches", and "beats" only for cautious investors |
+| "Structure only" became the headline after it scored best among seven variants on the development years | Stated; it was also best in stage 1 on 37 stocks and in the 1-seed previews; the test years will check it |
+| Results for several investors and universe sizes share one market path | Averages and per-year results reported; Holm correction across investors |
+| The period includes the March 2020 crash, which favours strategies that hold less stock | 286 weeks instead of 77; results by year; the structure leads in every year, not only 2020 |
+| Development years were used to make design decisions | The 2021-2023 test years are untouched and will be run once after pre-registration **[pending]** |
+| The 1000-stock universe was promoted after it scored best in stage 1 | 500 stocks stays the primary universe; the 25 bp check holds |
+| No strategy clearly beats cash for the most cautious investors | Stated; cash is a row in every table |
+| Only surviving companies are in the price data | Not fixable with this data; stated |
+| DeepPPP is our reimplementation, on weekly data; the paper uses monthly | Stated; both the published form and a version with cash are reported |
 
 ## 11. Open items
 
 | Item | What it answers |
 |---|---|
-| News and earnings separately, and with 3 seeds | Is "no benefit for the portfolios" stable, and does either input matter alone? |
-| Final 3-seed runs with ablations, 500 and 1000 stocks | Stable numbers; the effect of each input and of the gate |
-| 1000 stocks with 25 bp cost beyond the top 500 | Is the 1000-stock result an artefact of cheap small-stock trading? |
 | Test years 2021-2023, once, after pre-registration | Does any of this hold out of sample? |
+| Portfolios built on the 3-seed prices-only forecasts | The portfolio comparison without news and earnings is still from 1 seed (section 8.5); the policy's "without news" and "without earnings" ablations are 3-seed |
 | Teammate's smaller network, run in this pipeline | A size ablation on equal terms |
 
 ## 12. Conclusion
 
 The original idea, FinBERT sentiment and earnings feeding a deep model that predicts stocks, is not new, and on
 our data its return predictions are too weak to earn money after costs. News and earnings sharpen the risk
-forecast, but the portfolios do as well on prices alone. What is new is the policy around the
-forecasts: one model that serves many investors and guarantees that their portfolios are ordered by caution, that
-their loss limits are respected, and that a forecast without skill is almost never used.
+forecast, but the portfolios do as well without them.
 
-With those guarantees the policy matches the strongest fair baseline on average and is clearly safer for cautious
-investors. Deep learning earns its place in the risk forecast, not the return forecast. The honest claim is
-therefore not higher profit. It is the same performance with guarantees no compared method has, shown under an
-evaluation that corrects the flaws of our earlier one.
+What works is simpler: a deep risk forecast, one stock mix shared by all investors, and a share invested that
+falls with caution. That structure guarantees that portfolios are ordered by caution and that loss limits are
+respected, and it needs no training. It matches the strongest fair baseline for aggressive investors, beats it
+for cautious ones, and is ahead in every development year. Training a network on top of it, adding a return
+forecast, and adding news and earnings each made no measurable difference or a small one for the worse.
 
-**[pending]** This conclusion is provisional until the final runs and the test years are in.
+So deep learning earns its place in the risk forecast, and the contribution of the policy is its structure and
+guarantees, shown under an evaluation that corrects the flaws of our earlier one.
+
+**[pending]** This conclusion is provisional until the test years are in.
 
 ## 13. Use of AI tools
 

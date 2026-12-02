@@ -1,6 +1,6 @@
 # Ideas tested
 
-The ideas this project tried, what each one is, and what happened. Numbers for stage 2 are from 1-seed
+The ideas this project tried, what each one is, and what happened. Numbers for stage 2 are from the 3-seed
 development runs (2015-01 to 2020-06, 1000 stocks unless stated); `final_report.md` has the full tables.
 
 ## Ideas that are ours
@@ -11,8 +11,10 @@ development runs (2015-01 to 2020-06, 1000 stocks unless stated); `final_report.
   as the investor gets more cautious.
 - **Why.** Methods that optimize each investor separately can give a cautious investor more of a stock than an
   aggressive one. That is hard to explain to either client.
-- **Result.** 0% consistency violations, against 83-94% for Markowitz and DeepPPP. No measurable cost: ours also
-  has the highest average score (+1.6 %/yr against +0.0 for the best baseline; not significant).
+- **Result.** 0% consistency violations, against 94-98% for Markowitz and DeepPPP. No cost in score: this
+  structure, with no training, has the highest average score (+2.9 %/yr against +0.3 for the best baseline;
+  difference +2.6 [-0.5, +6.6]), is ahead in 6 of 6 years, and is significantly better for cautious investors
+  (gamma = 35: +5.9 [+2.3, +9.8]).
 - **Why it holds.** Each portfolio is `x_i * p`. If `x_i <= x_j`, then investor `i` holds no more of any stock
   than investor `j`. The network, the no-trade bands and the loss caps all keep that order.
 - **Prior work.** Networks conditioned on risk aversion exist (DeepPPP; preference-conditioned reinforcement
@@ -22,7 +24,8 @@ development runs (2015-01 to 2020-06, 1000 stocks unless stated); `final_report.
 
 - **Idea.** After losses, a controller lowers the cap on each investor's share invested. Caps are applied in
   order of caution, so idea 1 still holds.
-- **Result.** For the most cautious investor: 1.0% of weeks beyond the loss limit, against 3.8% for Markowitz.
+- **Result.** For the most cautious investor: 2.8% of weeks beyond the loss limit (1.7% for the trained
+  version), against 4.2% for Markowitz.
 - **Why it holds.** The cap follows an adaptive-conformal update, which bounds the breach rate at
   `alpha + (log(1/L) + eta) / (eta T)` for any sequence of returns.
 - **Prior work.** Conformal control of risk exists for one decision-maker. Coupling it across investors is new
@@ -32,10 +35,10 @@ development runs (2015-01 to 2020-06, 1000 stocks unless stated); `final_report.
 
 - **Idea.** Each week, score the return forecast by its rank correlation with what happened. Keep a running bet
   on "this forecast has skill". Use the forecast only while the bet's winnings reach 10.
-- **Why.** A weak forecast trusted blindly cost Markowitz 2.7 %/yr.
-- **Result.** Mixed. For Markowitz the gate cut the loss in two runs (1000 stocks: -2.7 to -0.7 %/yr; prices
-  only: -1.5 to -0.0) and added to it in one (500 stocks: +0.0 to -1.1), where it was closed while the forecast
-  worked and open when it failed. It did not change our own policy's score in any run. So it is a safeguard with
+- **Why.** A weak forecast trusted blindly cost Markowitz 4.4 %/yr.
+- **Result.** Mixed. For Markowitz the gate cut the loss in two runs (1000 stocks: -4.1 to -2.2 %/yr; prices
+  only, 1 seed: -1.5 to -0.0) and added to it in one (500 stocks: -0.2 to -1.5), where it was closed while the
+  forecast worked and open when it failed. It did not change our own policy's score in any run. So it is a safeguard with
   a guarantee, not a source of gain.
 - **Why it holds.** With no skill, the bet is a fair or losing game, and the chance of ever turning 1 into 10 is
   at most 10% (Ville's inequality).
@@ -52,7 +55,7 @@ development runs (2015-01 to 2020-06, 1000 stocks unless stated); `final_report.
 
 - **Idea.** Train the return forecaster on the return with market and industry moves removed, over 1 and 4
   weeks, with labels masked so the 4-week label never reaches into the year being forecast.
-- **Result.** Rank correlation rose from +0.012 to +0.019. Still too small to pay after costs.
+- **Result.** Rank correlation rose from +0.012 to +0.020. Still too small to pay after costs.
 
 ## Ideas from the literature that we tested
 
@@ -71,12 +74,13 @@ development runs (2015-01 to 2020-06, 1000 stocks unless stated); `final_report.
 ## What did not work
 
 - Predicting weekly returns well enough to earn money after 10 bp costs.
-- Training the policy: on 500 stocks the untrained structure scores +1.8 %/yr and the trained one +1.2.
+- Training the policy: the untrained structure scores +1.9 %/yr on 500 stocks and +2.9 on 1000; the trained one
+  +1.3 and +1.8.
 - The skill gate as a way to improve results: it helped in two runs and hurt in one.
 - Bigger policy networks: better in training, worse later.
 - Consistency by penalty: it never reached zero violations.
 - News and earnings as a way to improve the portfolios.
-- Beating the best baseline on average: we tie it, and win only for cautious investors.
+- A significant lead over the best baseline on average: the lead is significant only for cautious investors.
 
 ## Still to test
 

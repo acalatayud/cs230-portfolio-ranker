@@ -12,7 +12,7 @@ it is compared with, and how to run the code.
 | Stage | Data | Where | Status |
 |---|---|---|---|
 | 1 | 37 large US stocks, prices only | top-level scripts, `experiments/base_model/` | done |
-| 2 ("v2") | 500 and 1000 most traded US stocks, with FinBERT news and SEC earnings | `src/portfolio_ranker/panel/` | 1-seed previews done; final runs and test years pending |
+| 2 ("v2") | 500 and 1000 most traded US stocks, with FinBERT news and SEC earnings | `src/portfolio_ranker/panel/` | development runs done (3 seeds); test years pending |
 
 ## The model
 
@@ -22,9 +22,11 @@ it is compared with, and how to run the code.
 | Risk forecaster | 2-layer GRU (64 units) over 60 days of returns, range, volume and news; a 32-unit layer on 17 weekly features; linear output. Predicts next week's volatility. Loss: QLIKE. | about 40,000 |
 | Return forecaster | The same network with two outputs: the stock's rank over 1 week and over 4 weeks, with market and industry moves removed. Loss: rank correlation. | about 40,000 |
 | Skill gate | No network. A running test on the return forecast's weekly rank correlation; the forecast is used only while the test shows it has skill. | 0 |
-| Ranker | A linear score over 18 stock features shifts a shared stock mix. Two small networks (8 -> 32 -> outputs, ReLU) set each investor's share invested and the no-trade band. A controller caps exposure after losses. | 760 |
+| Policy, structure | A cost-aware Markowitz mix built with the risk forecast, shared by all investors. A fixed rule sets each investor's share invested, falling with caution. No-trade bands. A controller caps exposure after losses. | 0 |
+| Policy, trained ("certified ranker") | The same structure with learned adjustments: a linear score over 18 stock features shifts the mix, and two small networks (8 -> 32 -> outputs, ReLU) adjust the share invested and the band. | 760 |
 
-Both forecasters are retrained every January on earlier years only, so every forecast is out of sample.
+Both forecasters are retrained every January on earlier years only, so every forecast is out of sample. The
+structure alone scores best; the trained version is reported beside it.
 
 **Three guarantees, by construction:**
 - **C1.** A more cautious investor never holds more of any stock than a less cautious one.
@@ -58,28 +60,32 @@ Both forecasters are retrained every January on earlier years only, so every for
 | 100, 500 and 1000 stocks | 1000 slightly better than 500 | 500 and 1000 |
 | GRU risk forecaster | Beats HAR in 9 of 9 years | Yes |
 | GRU return forecaster on raw returns | Rank correlation +0.012; hurts Markowitz after costs | Replaced |
-| GRU return forecaster on industry-neutral returns, 1 and 4 weeks | Rank correlation +0.019; still does not pay after costs | Yes |
+| GRU return forecaster on industry-neutral returns, 1 and 4 weeks | Rank correlation +0.020; still does not pay after costs | Reported |
 | Skill gate on the return forecast | Mixed: it cut Markowitz's loss from the forecast in two runs and added to it in one; no effect on our policy | As a safeguard |
-| Training the policy against leaving it untrained | The untrained structure scores as well or better (+1.8 against +1.2 on 500 stocks) | Reported |
+| Training the policy against leaving it untrained | The untrained structure scores higher in both universes (+1.9 against +1.3, and +2.9 against +1.8) | Structure only is the headline |
 | FinBERT news and earnings as inputs | Improve the risk forecast in 8 of 9 years; do not improve the portfolios | Reported both ways |
+| 25 bp trading cost beyond the 500 most traded stocks | The lead on 1000 stocks is unchanged | Reported |
 
 Not tested: other forecaster sizes, LSTM or CNN forecasters on the panel, fine-tuning FinBERT, monthly
 rebalancing.
 
 ## Results so far
 
-1-seed development runs, 2015-01 to 2020-06, 1000 stocks. CE is the risk-adjusted return per investor in % per
-year, averaged over seven investors.
+Development runs, 3 seeds, 2015-01 to 2020-06. CE is the risk-adjusted return per investor in % per year,
+averaged over seven investors.
 
-| Strategy | Average CE | Consistency violations |
-|---|---|---|
-| Ours | +1.6 | 0% |
-| Markowitz + deep risk | +0.0 | 94% |
-| DeepPPP + cash | -4.4 | 83% |
-| DeepPPP as published | -15.0 | 94% |
+| Strategy | 500 stocks | 1000 stocks | Consistency violations |
+|---|---|---|---|
+| Ours, structure only | +1.9 | +2.9 | 0% |
+| Ours, trained | +1.3 | +1.8 | 0% |
+| Markowitz + deep risk | +0.7 | +0.3 | 94% |
+| DeepPPP + cash | -6.5 | -4.5 | 95% |
+| DeepPPP as published | -14.0 | -14.8 | 98% |
 
-Ours minus Markowitz + deep risk: +1.6, with a 95% interval of -2.3 to +6.8. That is a tie on average. The clear
-gain is for cautious investors: the same return with half the volatility.
+Structure only minus Markowitz + deep risk on 1000 stocks: +2.6, with a 95% interval of -0.5 to +6.6. That is
+not significant on average, but it is ahead in 6 of 6 years, and the gain is significant for the most cautious
+investor (+5.9, interval +2.3 to +9.8). Aggressive investors do slightly better with Markowitz. The test years
+(2021-2023) have not been run.
 
 ## Setup
 
@@ -132,8 +138,9 @@ sh cs230-dv/scripts/run_final_dev.sh
 ```
 
 It trains the forecasters with 3 seeds, then evaluates every strategy on 500 and 1000 stocks. Each result folder
-gets a `summary.md` (start there), `ce_by_goal.csv`, `ce_by_year.csv`, `vs_ours.csv` (ours minus each strategy,
-with intervals), `consistency.csv`, `per_goal.csv`, `skill_gate.csv` and `run.json`.
+gets a `summary.md` (start there), `ce_by_goal.csv`, `ce_by_year.csv`, `deltas.csv` (each strategy minus
+Markowitz + deep risk, with intervals), `vs_ours.csv` (the trained ranker minus each strategy), `consistency.csv`,
+`per_goal.csv`, `skill_gate.csv` and `run.json`.
 
 For a quick look, run one step with 1 seed (about an hour each):
 

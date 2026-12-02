@@ -1,0 +1,43 @@
+year,variant,candidate,epochs
+2015,Certified ranker v2 (ours),learned,2
+2015,"Certified, untrained (structure only)",untrained,0
+2015,"Certified, return forecast without the skill gate",learned,2
+2015,"Certified, without news",learned,3
+2015,"Certified, without earnings",learned,2
+2015,"Certified, HAR risk, no return forecast",learned,2
+2015,"Certified, v1 inputs (price only, Ledoit-Wolf)",learned,4
+2016,Certified ranker v2 (ours),learned,1
+2016,"Certified, untrained (structure only)",untrained,0
+2016,"Certified, return forecast without the skill gate",learned,1
+2016,"Certified, without news",learned,1
+2016,"Certified, without earnings",learned,1
+2016,"Certified, HAR risk, no return forecast",learned,0
+2016,"Certified, v1 inputs (price only, Ledoit-Wolf)",learned,2
+2017,Certified ranker v2 (ours),learned + risk-miss rule,5
+2017,"Certified, untrained (structure only)",untrained,0
+2017,"Certified, return forecast without the skill gate",learned + risk-miss rule,5
+2017,"Certified, without news",learned,7
+2017,"Certified, without earnings",learned + risk-miss rule,7
+2017,"Certified, HAR risk, no return forecast",learned,5
+2017,"Certified, v1 inputs (price only, Ledoit-Wolf)",learned,2
+2018,Certified ranker v2 (ours),learned + risk-miss rule,0
+2018,"Certified, untrained (structure only)",untrained,0
+2018,"Certified, return forecast without the skill gate",learned + risk-miss rule,0
+2018,"Certified, without news",learned + risk-miss rule,1
+2018,"Certified, without earnings",learned + risk-miss rule,1
+2018,"Certified, HAR risk, no return forecast",learned + risk-miss rule,8
+2018,"Certified, v1 inputs (price only, Ledoit-Wolf)",learned,1
+2019,Certified ranker v2 (ours),learned + risk-miss rule,2
+2019,"Certified, untrained (structure only)",untrained,0
+2019,"Certified, return forecast without the skill gate",learned + risk-miss rule,2
+2019,"Certified, without news",learned + risk-miss rule,8
+2019,"Certified, without earnings",learned + risk-miss rule,8
+2019,"Certified, HAR risk, no return forecast",learned + risk-miss rule,6
+2019,"Certified, v1 inputs (price only, Ledoit-Wolf)",learned + risk-miss rule,2
+2020,Certified ranker v2 (ours),learned + risk-miss rule,2
+2020,"Certified, untrained (structure only)",untrained,0
+2020,"Certified, return forecast without the skill gate",learned + risk-miss rule,2
+2020,"Certified, without news",learned + risk-miss rule,2
+2020,"Certified, without earnings",learned + risk-miss rule,4
+2020,"Certified, HAR risk, no return forecast",learned + risk-miss rule,8
+2020,"Certified, v1 inputs (price only, Ledoit-Wolf)",learned + risk-miss rule,2

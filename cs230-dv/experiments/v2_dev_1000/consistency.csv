@@ -1,0 +1,15 @@
+strategy,stock,variance,any
+"Markowitz, Ledoit-Wolf (milestone plug-in)",0.9411421911421911,0.0641025641025641,0.9411421911421911
+Markowitz + HAR risk,0.9444444444444444,0.029914529914529916,0.9444444444444444
+Markowitz + deep risk,0.9442501942501943,0.006021756021756022,0.9442501942501943
+Markowitz + deep risk + deep returns,0.9444444444444444,0.0,0.9444444444444444
+Markowitz + deep risk + gated deep returns,0.9401709401709402,0.0017482517482517483,0.9401709401709402
+Certified ranker v2 (ours),0.0,0.0,0.0
+"Certified, untrained (structure only)",0.0,0.0,0.0
+"Certified, return forecast without the skill gate",0.0,0.0,0.0
+"Certified, without news",0.0,0.0,0.0
+"Certified, without earnings",0.0,0.0,0.0
+"Certified, HAR risk, no return forecast",0.0,0.0,0.0
+"Certified, v1 inputs (price only, Ledoit-Wolf)",0.0,0.0,0.0
+"DeepPPP (Simon et al. 2025), as published",0.9796037296037297,0.005050505050505051,0.9796037296037297
+DeepPPP + cash,0.9456099456099456,0.13325563325563325,0.9456099456099456
