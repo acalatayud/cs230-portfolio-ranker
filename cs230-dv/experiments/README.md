@@ -16,6 +16,7 @@ writes `<dir>/val/*.csv` and `metrics_val.json`. Weights and logs are not commit
 | `v2_preview2_500_ablations/` | 500 stocks, 1 seed, with the ranker ablations | same, with `--ablations` |
 | `v2_dev_500/`, `v2_dev_1000/`, `v2_dev_1000_cost25/` | v2 final development runs, 2015-2020, 3 seeds, with ablations; the last with 25 bp cost beyond the top 500 (EXPERIMENTS.md §18.9) | `scripts/run_final_dev.sh` |
 | `v2_test_500/`, `v2_test_1000/` | v2 on 2021-2023, 3 seeds, with ablations; run once after `PREREGISTERED.md` was committed (EXPERIMENTS.md §18.10) | `scripts/run_test.sh`; do not rerun |
+| `posthoc_price_dev_500/`, `posthoc_price_test_500/` | post-hoc: the full system on forecasts trained on prices only (no news, no earnings), 500 stocks, 3 seeds, with ablations, without DeepPPP. Run after the test results were seen; not part of the pre-registered comparison | `python -m portfolio_ranker.panel.run` with `--forecasts .../deep_price.npz`; each `run.json` holds the arguments |
 
 The preview runs differ from the final ones only in seeds (1 instead of 3) and in the forecast file they read.
 `final_report.md` summarizes all of them.

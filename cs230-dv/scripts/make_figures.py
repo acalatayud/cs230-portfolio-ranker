@@ -125,18 +125,25 @@ def fig_by_year() -> None:
 
 
 def fig_consistency() -> None:
-    c = table("v2_test_500", "consistency.csv").set_index("strategy")["stock"] * 100
+    """Both measures: the more cautious investor holds more of a stock, or has the riskier portfolio."""
+    c = table("v2_test_500", "consistency.csv").set_index("strategy") * 100
     rows = [PPP, PPP_CASH, MARKOWITZ, STRUCTURE, TRAINED]
-    fig, ax = plt.subplots(figsize=(6.5, 2.6))
-    ax.barh(range(len(rows)), [c[s] for s in rows], height=0.55, color="#257de0")
-    for i, s in enumerate(rows):
-        ax.annotate(f"{c[s]:.1f}%", (c[s], i), xytext=(5, 0), textcoords="offset points", va="center", fontsize=9)
+    measures = [("stock", "Holds more of some stock (strict)", "#257de0", 0.19),
+                ("variance", "Has the riskier portfolio", "#f2a600", -0.19)]
+    fig, ax = plt.subplots(figsize=(6.5, 3.4))
+    for col, label, color, off in measures:
+        ax.barh([i + off for i in range(len(rows))], [c.loc[s, col] for s in rows], height=0.34, color=color,
+                label=label)
+        for i, s in enumerate(rows):
+            ax.annotate(f"{c.loc[s, col]:.1f}%", (c.loc[s, col], i + off), xytext=(5, 0),
+                        textcoords="offset points", va="center", fontsize=9)
     ax.set_yticks(range(len(rows)), [LABEL[s] for s in rows])
     ax.tick_params(axis="y", colors=INK, length=0)
     ax.set_xlim(0, 112)
     ax.grid(axis="y", visible=False)
-    ax.set_xlabel("Investor pairs x weeks where the more cautious investor holds more of a stock")
+    ax.set_xlabel("Share of investor pairs x weeks where the more cautious investor...")
     ax.set_title("Consistency violations, test years, 500 stocks")
+    ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.2), ncol=2)
     save(fig, "fig4_consistency.png")
 
 

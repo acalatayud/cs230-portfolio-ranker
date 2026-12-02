@@ -1,0 +1,1225 @@
+eval_year,fold_year,candidate,seed,epoch,loss,variant
+2015,2013,learned,0,0,-0.07963887602090836,Certified ranker v2 (ours)
+2015,2013,learned,0,1,-0.07704411447048187,Certified ranker v2 (ours)
+2015,2013,learned,0,2,-0.0768250897526741,Certified ranker v2 (ours)
+2015,2013,learned,0,3,-0.0725056454539299,Certified ranker v2 (ours)
+2015,2013,learned,0,4,-0.06819706410169601,Certified ranker v2 (ours)
+2015,2013,learned,0,5,-0.06274423748254776,Certified ranker v2 (ours)
+2015,2013,learned,0,6,-0.060827966779470444,Certified ranker v2 (ours)
+2015,2013,learned,0,7,-0.05684726685285568,Certified ranker v2 (ours)
+2015,2013,learned,0,8,-0.05112874135375023,Certified ranker v2 (ours)
+2015,2013,learned + risk-miss rule,0,0,-0.08098140358924866,Certified ranker v2 (ours)
+2015,2013,learned + risk-miss rule,0,1,-0.07906182110309601,Certified ranker v2 (ours)
+2015,2013,learned + risk-miss rule,0,2,-0.0771951898932457,Certified ranker v2 (ours)
+2015,2013,learned + risk-miss rule,0,3,-0.07436492294073105,Certified ranker v2 (ours)
+2015,2013,learned + risk-miss rule,0,4,-0.06738432496786118,Certified ranker v2 (ours)
+2015,2013,learned + risk-miss rule,0,5,-0.06422658264636993,Certified ranker v2 (ours)
+2015,2013,learned + risk-miss rule,0,6,-0.06114925071597099,Certified ranker v2 (ours)
+2015,2013,learned + risk-miss rule,0,7,-0.058911386877298355,Certified ranker v2 (ours)
+2015,2013,learned + risk-miss rule,0,8,-0.054805632680654526,Certified ranker v2 (ours)
+2015,2014,learned,0,0,-0.10907166451215744,Certified ranker v2 (ours)
+2015,2014,learned,0,1,-0.11968321353197098,Certified ranker v2 (ours)
+2015,2014,learned,0,2,-0.12494693696498871,Certified ranker v2 (ours)
+2015,2014,learned,0,3,-0.12798379361629486,Certified ranker v2 (ours)
+2015,2014,learned,0,4,-0.13148844242095947,Certified ranker v2 (ours)
+2015,2014,learned,0,5,-0.133400559425354,Certified ranker v2 (ours)
+2015,2014,learned,0,6,-0.13346776366233826,Certified ranker v2 (ours)
+2015,2014,learned,0,7,-0.13288892805576324,Certified ranker v2 (ours)
+2015,2014,learned,0,8,-0.1334047168493271,Certified ranker v2 (ours)
+2015,2014,learned + risk-miss rule,0,0,-0.0983322337269783,Certified ranker v2 (ours)
+2015,2014,learned + risk-miss rule,0,1,-0.10770861804485321,Certified ranker v2 (ours)
+2015,2014,learned + risk-miss rule,0,2,-0.1123896911740303,Certified ranker v2 (ours)
+2015,2014,learned + risk-miss rule,0,3,-0.11433781683444977,Certified ranker v2 (ours)
+2015,2014,learned + risk-miss rule,0,4,-0.11752476543188095,Certified ranker v2 (ours)
+2015,2014,learned + risk-miss rule,0,5,-0.11873052269220352,Certified ranker v2 (ours)
+2015,2014,learned + risk-miss rule,0,6,-0.1183345764875412,Certified ranker v2 (ours)
+2015,2014,learned + risk-miss rule,0,7,-0.11770329624414444,Certified ranker v2 (ours)
+2015,2014,learned + risk-miss rule,0,8,-0.11764777451753616,Certified ranker v2 (ours)
+2015,2013,learned,0,0,-0.07963887602090836,"Certified, return forecast without the skill gate"
+2015,2013,learned,0,1,-0.07714013010263443,"Certified, return forecast without the skill gate"
+2015,2013,learned,0,2,-0.07687406986951828,"Certified, return forecast without the skill gate"
+2015,2013,learned,0,3,-0.07255452126264572,"Certified, return forecast without the skill gate"
+2015,2013,learned,0,4,-0.0682220384478569,"Certified, return forecast without the skill gate"
+2015,2013,learned,0,5,-0.06274937838315964,"Certified, return forecast without the skill gate"
+2015,2013,learned,0,6,-0.060843221843242645,"Certified, return forecast without the skill gate"
+2015,2013,learned,0,7,-0.05689301714301109,"Certified, return forecast without the skill gate"
+2015,2013,learned,0,8,-0.051123831421136856,"Certified, return forecast without the skill gate"
+2015,2013,learned + risk-miss rule,0,0,-0.08098140358924866,"Certified, return forecast without the skill gate"
+2015,2013,learned + risk-miss rule,0,1,-0.07917238771915436,"Certified, return forecast without the skill gate"
+2015,2013,learned + risk-miss rule,0,2,-0.07725542038679123,"Certified, return forecast without the skill gate"
+2015,2013,learned + risk-miss rule,0,3,-0.07439851760864258,"Certified, return forecast without the skill gate"
+2015,2013,learned + risk-miss rule,0,4,-0.06740500777959824,"Certified, return forecast without the skill gate"
+2015,2013,learned + risk-miss rule,0,5,-0.06423304975032806,"Certified, return forecast without the skill gate"
+2015,2013,learned + risk-miss rule,0,6,-0.061152324080467224,"Certified, return forecast without the skill gate"
+2015,2013,learned + risk-miss rule,0,7,-0.058951303362846375,"Certified, return forecast without the skill gate"
+2015,2013,learned + risk-miss rule,0,8,-0.05479399487376213,"Certified, return forecast without the skill gate"
+2015,2014,learned,0,0,-0.10907166451215744,"Certified, return forecast without the skill gate"
+2015,2014,learned,0,1,-0.11964429914951324,"Certified, return forecast without the skill gate"
+2015,2014,learned,0,2,-0.12490709125995636,"Certified, return forecast without the skill gate"
+2015,2014,learned,0,3,-0.12793511152267456,"Certified, return forecast without the skill gate"
+2015,2014,learned,0,4,-0.1314690113067627,"Certified, return forecast without the skill gate"
+2015,2014,learned,0,5,-0.13338921964168549,"Certified, return forecast without the skill gate"
+2015,2014,learned,0,6,-0.13344921171665192,"Certified, return forecast without the skill gate"
+2015,2014,learned,0,7,-0.13284870982170105,"Certified, return forecast without the skill gate"
+2015,2014,learned,0,8,-0.13337236642837524,"Certified, return forecast without the skill gate"
+2015,2014,learned + risk-miss rule,0,0,-0.0983322337269783,"Certified, return forecast without the skill gate"
+2015,2014,learned + risk-miss rule,0,1,-0.10767172276973724,"Certified, return forecast without the skill gate"
+2015,2014,learned + risk-miss rule,0,2,-0.11236345022916794,"Certified, return forecast without the skill gate"
+2015,2014,learned + risk-miss rule,0,3,-0.11431918293237686,"Certified, return forecast without the skill gate"
+2015,2014,learned + risk-miss rule,0,4,-0.11750408262014389,"Certified, return forecast without the skill gate"
+2015,2014,learned + risk-miss rule,0,5,-0.1187177523970604,"Certified, return forecast without the skill gate"
+2015,2014,learned + risk-miss rule,0,6,-0.1183033436536789,"Certified, return forecast without the skill gate"
+2015,2014,learned + risk-miss rule,0,7,-0.11768459528684616,"Certified, return forecast without the skill gate"
+2015,2014,learned + risk-miss rule,0,8,-0.11762724816799164,"Certified, return forecast without the skill gate"
+2015,2013,learned,0,0,-0.046202756464481354,"Certified, HAR risk, no return forecast"
+2015,2013,learned,0,1,-0.038910094648599625,"Certified, HAR risk, no return forecast"
+2015,2013,learned,0,2,-0.03843674063682556,"Certified, HAR risk, no return forecast"
+2015,2013,learned,0,3,-0.03821776062250137,"Certified, HAR risk, no return forecast"
+2015,2013,learned,0,4,-0.03654173016548157,"Certified, HAR risk, no return forecast"
+2015,2013,learned,0,5,-0.033990561962127686,"Certified, HAR risk, no return forecast"
+2015,2013,learned,0,6,-0.030842212960124016,"Certified, HAR risk, no return forecast"
+2015,2013,learned,0,7,-0.0280220415443182,"Certified, HAR risk, no return forecast"
+2015,2013,learned,0,8,-0.02630380354821682,"Certified, HAR risk, no return forecast"
+2015,2013,learned + risk-miss rule,0,0,-0.044990766793489456,"Certified, HAR risk, no return forecast"
+2015,2013,learned + risk-miss rule,0,1,-0.045901108533144,"Certified, HAR risk, no return forecast"
+2015,2013,learned + risk-miss rule,0,2,-0.04519210383296013,"Certified, HAR risk, no return forecast"
+2015,2013,learned + risk-miss rule,0,3,-0.04178241267800331,"Certified, HAR risk, no return forecast"
+2015,2013,learned + risk-miss rule,0,4,-0.03769177570939064,"Certified, HAR risk, no return forecast"
+2015,2013,learned + risk-miss rule,0,5,-0.03182297572493553,"Certified, HAR risk, no return forecast"
+2015,2013,learned + risk-miss rule,0,6,-0.029403861612081528,"Certified, HAR risk, no return forecast"
+2015,2013,learned + risk-miss rule,0,7,-0.027983536943793297,"Certified, HAR risk, no return forecast"
+2015,2013,learned + risk-miss rule,0,8,-0.0268805380910635,"Certified, HAR risk, no return forecast"
+2015,2014,learned,0,0,-0.11103738099336624,"Certified, HAR risk, no return forecast"
+2015,2014,learned,0,1,-0.11888490617275238,"Certified, HAR risk, no return forecast"
+2015,2014,learned,0,2,-0.1267835646867752,"Certified, HAR risk, no return forecast"
+2015,2014,learned,0,3,-0.13320420682430267,"Certified, HAR risk, no return forecast"
+2015,2014,learned,0,4,-0.13792268931865692,"Certified, HAR risk, no return forecast"
+2015,2014,learned,0,5,-0.13945460319519043,"Certified, HAR risk, no return forecast"
+2015,2014,learned,0,6,-0.13873742520809174,"Certified, HAR risk, no return forecast"
+2015,2014,learned,0,7,-0.13671046495437622,"Certified, HAR risk, no return forecast"
+2015,2014,learned,0,8,-0.13435623049736023,"Certified, HAR risk, no return forecast"
+2015,2014,learned + risk-miss rule,0,0,-0.10071846842765808,"Certified, HAR risk, no return forecast"
+2015,2014,learned + risk-miss rule,0,1,-0.10832876712083817,"Certified, HAR risk, no return forecast"
+2015,2014,learned + risk-miss rule,0,2,-0.11534681916236877,"Certified, HAR risk, no return forecast"
+2015,2014,learned + risk-miss rule,0,3,-0.12089359015226364,"Certified, HAR risk, no return forecast"
+2015,2014,learned + risk-miss rule,0,4,-0.1265721619129181,"Certified, HAR risk, no return forecast"
+2015,2014,learned + risk-miss rule,0,5,-0.1282205879688263,"Certified, HAR risk, no return forecast"
+2015,2014,learned + risk-miss rule,0,6,-0.12750683724880219,"Certified, HAR risk, no return forecast"
+2015,2014,learned + risk-miss rule,0,7,-0.12650059163570404,"Certified, HAR risk, no return forecast"
+2015,2014,learned + risk-miss rule,0,8,-0.12412407994270325,"Certified, HAR risk, no return forecast"
+2015,2013,learned,0,0,-0.0436798557639122,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2015,2013,learned,0,1,-0.038378115743398666,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2015,2013,learned,0,2,-0.0404355525970459,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2015,2013,learned,0,3,-0.04390324652194977,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2015,2013,learned,0,4,-0.04519415274262428,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2015,2013,learned,0,5,-0.04264441877603531,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2015,2013,learned,0,6,-0.040726546198129654,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2015,2013,learned,0,7,-0.035070016980171204,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2015,2013,learned,0,8,-0.031214304268360138,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2015,2013,learned + risk-miss rule,0,0,-0.05313225835561752,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2015,2013,learned + risk-miss rule,0,1,-0.052567243576049805,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2015,2013,learned + risk-miss rule,0,2,-0.05084669962525368,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2015,2013,learned + risk-miss rule,0,3,-0.050973836332559586,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2015,2013,learned + risk-miss rule,0,4,-0.05037125200033188,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2015,2013,learned + risk-miss rule,0,5,-0.04844389483332634,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2015,2013,learned + risk-miss rule,0,6,-0.045206740498542786,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2015,2013,learned + risk-miss rule,0,7,-0.04153243452310562,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2015,2013,learned + risk-miss rule,0,8,-0.03799984231591225,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2015,2014,learned,0,0,-0.11659760028123856,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2015,2014,learned,0,1,-0.12005415558815002,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2015,2014,learned,0,2,-0.1262941062450409,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2015,2014,learned,0,3,-0.12964199483394623,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2015,2014,learned,0,4,-0.13423076272010803,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2015,2014,learned,0,5,-0.13620226085186005,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2015,2014,learned,0,6,-0.1371201127767563,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2015,2014,learned,0,7,-0.13745921850204468,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2015,2014,learned,0,8,-0.13651244342327118,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2015,2014,learned + risk-miss rule,0,0,-0.10387757420539856,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2015,2014,learned + risk-miss rule,0,1,-0.10706973075866699,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2015,2014,learned + risk-miss rule,0,2,-0.1113976314663887,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2015,2014,learned + risk-miss rule,0,3,-0.11564359068870544,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2015,2014,learned + risk-miss rule,0,4,-0.11760726571083069,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2015,2014,learned + risk-miss rule,0,5,-0.11965605616569519,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2015,2014,learned + risk-miss rule,0,6,-0.11976362019777298,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2015,2014,learned + risk-miss rule,0,7,-0.12104310840368271,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2015,2014,learned + risk-miss rule,0,8,-0.11989223212003708,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2016,2013,learned,0,0,-0.07963887602090836,Certified ranker v2 (ours)
+2016,2013,learned,0,1,-0.07704411447048187,Certified ranker v2 (ours)
+2016,2013,learned,0,2,-0.0768250897526741,Certified ranker v2 (ours)
+2016,2013,learned,0,3,-0.0725056454539299,Certified ranker v2 (ours)
+2016,2013,learned,0,4,-0.06819706410169601,Certified ranker v2 (ours)
+2016,2013,learned,0,5,-0.06274423748254776,Certified ranker v2 (ours)
+2016,2013,learned,0,6,-0.060827966779470444,Certified ranker v2 (ours)
+2016,2013,learned,0,7,-0.05684726685285568,Certified ranker v2 (ours)
+2016,2013,learned,0,8,-0.05112874135375023,Certified ranker v2 (ours)
+2016,2013,learned + risk-miss rule,0,0,-0.08098140358924866,Certified ranker v2 (ours)
+2016,2013,learned + risk-miss rule,0,1,-0.07906182110309601,Certified ranker v2 (ours)
+2016,2013,learned + risk-miss rule,0,2,-0.0771951898932457,Certified ranker v2 (ours)
+2016,2013,learned + risk-miss rule,0,3,-0.07436492294073105,Certified ranker v2 (ours)
+2016,2013,learned + risk-miss rule,0,4,-0.06738432496786118,Certified ranker v2 (ours)
+2016,2013,learned + risk-miss rule,0,5,-0.06422658264636993,Certified ranker v2 (ours)
+2016,2013,learned + risk-miss rule,0,6,-0.06114925071597099,Certified ranker v2 (ours)
+2016,2013,learned + risk-miss rule,0,7,-0.058911386877298355,Certified ranker v2 (ours)
+2016,2013,learned + risk-miss rule,0,8,-0.054805632680654526,Certified ranker v2 (ours)
+2016,2014,learned,0,0,-0.10907166451215744,Certified ranker v2 (ours)
+2016,2014,learned,0,1,-0.11968321353197098,Certified ranker v2 (ours)
+2016,2014,learned,0,2,-0.12494693696498871,Certified ranker v2 (ours)
+2016,2014,learned,0,3,-0.12798379361629486,Certified ranker v2 (ours)
+2016,2014,learned,0,4,-0.13148844242095947,Certified ranker v2 (ours)
+2016,2014,learned,0,5,-0.133400559425354,Certified ranker v2 (ours)
+2016,2014,learned,0,6,-0.13346776366233826,Certified ranker v2 (ours)
+2016,2014,learned,0,7,-0.13288892805576324,Certified ranker v2 (ours)
+2016,2014,learned,0,8,-0.1334047168493271,Certified ranker v2 (ours)
+2016,2014,learned + risk-miss rule,0,0,-0.0983322337269783,Certified ranker v2 (ours)
+2016,2014,learned + risk-miss rule,0,1,-0.10770861804485321,Certified ranker v2 (ours)
+2016,2014,learned + risk-miss rule,0,2,-0.1123896911740303,Certified ranker v2 (ours)
+2016,2014,learned + risk-miss rule,0,3,-0.11433781683444977,Certified ranker v2 (ours)
+2016,2014,learned + risk-miss rule,0,4,-0.11752476543188095,Certified ranker v2 (ours)
+2016,2014,learned + risk-miss rule,0,5,-0.11873052269220352,Certified ranker v2 (ours)
+2016,2014,learned + risk-miss rule,0,6,-0.1183345764875412,Certified ranker v2 (ours)
+2016,2014,learned + risk-miss rule,0,7,-0.11770329624414444,Certified ranker v2 (ours)
+2016,2014,learned + risk-miss rule,0,8,-0.11764777451753616,Certified ranker v2 (ours)
+2016,2015,learned,0,0,0.026065977290272713,Certified ranker v2 (ours)
+2016,2015,learned,0,1,0.03271805867552757,Certified ranker v2 (ours)
+2016,2015,learned,0,2,0.031685180962085724,Certified ranker v2 (ours)
+2016,2015,learned,0,3,0.027222294360399246,Certified ranker v2 (ours)
+2016,2015,learned,0,4,0.030676865950226784,Certified ranker v2 (ours)
+2016,2015,learned,0,5,0.025259727612137794,Certified ranker v2 (ours)
+2016,2015,learned,0,6,0.02662096731364727,Certified ranker v2 (ours)
+2016,2015,learned,0,7,0.023650724440813065,Certified ranker v2 (ours)
+2016,2015,learned,0,8,0.02601933479309082,Certified ranker v2 (ours)
+2016,2015,learned + risk-miss rule,0,0,0.025710342451930046,Certified ranker v2 (ours)
+2016,2015,learned + risk-miss rule,0,1,0.030348092317581177,Certified ranker v2 (ours)
+2016,2015,learned + risk-miss rule,0,2,0.029369216412305832,Certified ranker v2 (ours)
+2016,2015,learned + risk-miss rule,0,3,0.02609272301197052,Certified ranker v2 (ours)
+2016,2015,learned + risk-miss rule,0,4,0.02737555094063282,Certified ranker v2 (ours)
+2016,2015,learned + risk-miss rule,0,5,0.026623796671628952,Certified ranker v2 (ours)
+2016,2015,learned + risk-miss rule,0,6,0.02482391707599163,Certified ranker v2 (ours)
+2016,2015,learned + risk-miss rule,0,7,0.02270730398595333,Certified ranker v2 (ours)
+2016,2015,learned + risk-miss rule,0,8,0.02444199100136757,Certified ranker v2 (ours)
+2016,2013,learned,0,0,-0.07963887602090836,"Certified, return forecast without the skill gate"
+2016,2013,learned,0,1,-0.07714013010263443,"Certified, return forecast without the skill gate"
+2016,2013,learned,0,2,-0.07687406986951828,"Certified, return forecast without the skill gate"
+2016,2013,learned,0,3,-0.07255452126264572,"Certified, return forecast without the skill gate"
+2016,2013,learned,0,4,-0.0682220384478569,"Certified, return forecast without the skill gate"
+2016,2013,learned,0,5,-0.06274937838315964,"Certified, return forecast without the skill gate"
+2016,2013,learned,0,6,-0.060843221843242645,"Certified, return forecast without the skill gate"
+2016,2013,learned,0,7,-0.05689301714301109,"Certified, return forecast without the skill gate"
+2016,2013,learned,0,8,-0.051123831421136856,"Certified, return forecast without the skill gate"
+2016,2013,learned + risk-miss rule,0,0,-0.08098140358924866,"Certified, return forecast without the skill gate"
+2016,2013,learned + risk-miss rule,0,1,-0.07917238771915436,"Certified, return forecast without the skill gate"
+2016,2013,learned + risk-miss rule,0,2,-0.07725542038679123,"Certified, return forecast without the skill gate"
+2016,2013,learned + risk-miss rule,0,3,-0.07439851760864258,"Certified, return forecast without the skill gate"
+2016,2013,learned + risk-miss rule,0,4,-0.06740500777959824,"Certified, return forecast without the skill gate"
+2016,2013,learned + risk-miss rule,0,5,-0.06423304975032806,"Certified, return forecast without the skill gate"
+2016,2013,learned + risk-miss rule,0,6,-0.061152324080467224,"Certified, return forecast without the skill gate"
+2016,2013,learned + risk-miss rule,0,7,-0.058951303362846375,"Certified, return forecast without the skill gate"
+2016,2013,learned + risk-miss rule,0,8,-0.05479399487376213,"Certified, return forecast without the skill gate"
+2016,2014,learned,0,0,-0.10907166451215744,"Certified, return forecast without the skill gate"
+2016,2014,learned,0,1,-0.11964429914951324,"Certified, return forecast without the skill gate"
+2016,2014,learned,0,2,-0.12490709125995636,"Certified, return forecast without the skill gate"
+2016,2014,learned,0,3,-0.12793511152267456,"Certified, return forecast without the skill gate"
+2016,2014,learned,0,4,-0.1314690113067627,"Certified, return forecast without the skill gate"
+2016,2014,learned,0,5,-0.13338921964168549,"Certified, return forecast without the skill gate"
+2016,2014,learned,0,6,-0.13344921171665192,"Certified, return forecast without the skill gate"
+2016,2014,learned,0,7,-0.13284870982170105,"Certified, return forecast without the skill gate"
+2016,2014,learned,0,8,-0.13337236642837524,"Certified, return forecast without the skill gate"
+2016,2014,learned + risk-miss rule,0,0,-0.0983322337269783,"Certified, return forecast without the skill gate"
+2016,2014,learned + risk-miss rule,0,1,-0.10767172276973724,"Certified, return forecast without the skill gate"
+2016,2014,learned + risk-miss rule,0,2,-0.11236345022916794,"Certified, return forecast without the skill gate"
+2016,2014,learned + risk-miss rule,0,3,-0.11431918293237686,"Certified, return forecast without the skill gate"
+2016,2014,learned + risk-miss rule,0,4,-0.11750408262014389,"Certified, return forecast without the skill gate"
+2016,2014,learned + risk-miss rule,0,5,-0.1187177523970604,"Certified, return forecast without the skill gate"
+2016,2014,learned + risk-miss rule,0,6,-0.1183033436536789,"Certified, return forecast without the skill gate"
+2016,2014,learned + risk-miss rule,0,7,-0.11768459528684616,"Certified, return forecast without the skill gate"
+2016,2014,learned + risk-miss rule,0,8,-0.11762724816799164,"Certified, return forecast without the skill gate"
+2016,2015,learned,0,0,0.026065977290272713,"Certified, return forecast without the skill gate"
+2016,2015,learned,0,1,0.03273012489080429,"Certified, return forecast without the skill gate"
+2016,2015,learned,0,2,0.031691450625658035,"Certified, return forecast without the skill gate"
+2016,2015,learned,0,3,0.027221858501434326,"Certified, return forecast without the skill gate"
+2016,2015,learned,0,4,0.030675789341330528,"Certified, return forecast without the skill gate"
+2016,2015,learned,0,5,0.025264400988817215,"Certified, return forecast without the skill gate"
+2016,2015,learned,0,6,0.02662229910492897,"Certified, return forecast without the skill gate"
+2016,2015,learned,0,7,0.02365226112306118,"Certified, return forecast without the skill gate"
+2016,2015,learned,0,8,0.02601870894432068,"Certified, return forecast without the skill gate"
+2016,2015,learned + risk-miss rule,0,0,0.025710342451930046,"Certified, return forecast without the skill gate"
+2016,2015,learned + risk-miss rule,0,1,0.030360976234078407,"Certified, return forecast without the skill gate"
+2016,2015,learned + risk-miss rule,0,2,0.02937290631234646,"Certified, return forecast without the skill gate"
+2016,2015,learned + risk-miss rule,0,3,0.026089200749993324,"Certified, return forecast without the skill gate"
+2016,2015,learned + risk-miss rule,0,4,0.027377011254429817,"Certified, return forecast without the skill gate"
+2016,2015,learned + risk-miss rule,0,5,0.0266268290579319,"Certified, return forecast without the skill gate"
+2016,2015,learned + risk-miss rule,0,6,0.024827074259519577,"Certified, return forecast without the skill gate"
+2016,2015,learned + risk-miss rule,0,7,0.02271175943315029,"Certified, return forecast without the skill gate"
+2016,2015,learned + risk-miss rule,0,8,0.024442143738269806,"Certified, return forecast without the skill gate"
+2016,2013,learned,0,0,-0.046202756464481354,"Certified, HAR risk, no return forecast"
+2016,2013,learned,0,1,-0.038910094648599625,"Certified, HAR risk, no return forecast"
+2016,2013,learned,0,2,-0.03843674063682556,"Certified, HAR risk, no return forecast"
+2016,2013,learned,0,3,-0.03821776062250137,"Certified, HAR risk, no return forecast"
+2016,2013,learned,0,4,-0.03654173016548157,"Certified, HAR risk, no return forecast"
+2016,2013,learned,0,5,-0.033990561962127686,"Certified, HAR risk, no return forecast"
+2016,2013,learned,0,6,-0.030842212960124016,"Certified, HAR risk, no return forecast"
+2016,2013,learned,0,7,-0.0280220415443182,"Certified, HAR risk, no return forecast"
+2016,2013,learned,0,8,-0.02630380354821682,"Certified, HAR risk, no return forecast"
+2016,2013,learned + risk-miss rule,0,0,-0.044990766793489456,"Certified, HAR risk, no return forecast"
+2016,2013,learned + risk-miss rule,0,1,-0.045901108533144,"Certified, HAR risk, no return forecast"
+2016,2013,learned + risk-miss rule,0,2,-0.04519210383296013,"Certified, HAR risk, no return forecast"
+2016,2013,learned + risk-miss rule,0,3,-0.04178241267800331,"Certified, HAR risk, no return forecast"
+2016,2013,learned + risk-miss rule,0,4,-0.03769177570939064,"Certified, HAR risk, no return forecast"
+2016,2013,learned + risk-miss rule,0,5,-0.03182297572493553,"Certified, HAR risk, no return forecast"
+2016,2013,learned + risk-miss rule,0,6,-0.029403861612081528,"Certified, HAR risk, no return forecast"
+2016,2013,learned + risk-miss rule,0,7,-0.027983536943793297,"Certified, HAR risk, no return forecast"
+2016,2013,learned + risk-miss rule,0,8,-0.0268805380910635,"Certified, HAR risk, no return forecast"
+2016,2014,learned,0,0,-0.11103738099336624,"Certified, HAR risk, no return forecast"
+2016,2014,learned,0,1,-0.11888490617275238,"Certified, HAR risk, no return forecast"
+2016,2014,learned,0,2,-0.1267835646867752,"Certified, HAR risk, no return forecast"
+2016,2014,learned,0,3,-0.13320420682430267,"Certified, HAR risk, no return forecast"
+2016,2014,learned,0,4,-0.13792268931865692,"Certified, HAR risk, no return forecast"
+2016,2014,learned,0,5,-0.13945460319519043,"Certified, HAR risk, no return forecast"
+2016,2014,learned,0,6,-0.13873742520809174,"Certified, HAR risk, no return forecast"
+2016,2014,learned,0,7,-0.13671046495437622,"Certified, HAR risk, no return forecast"
+2016,2014,learned,0,8,-0.13435623049736023,"Certified, HAR risk, no return forecast"
+2016,2014,learned + risk-miss rule,0,0,-0.10071846842765808,"Certified, HAR risk, no return forecast"
+2016,2014,learned + risk-miss rule,0,1,-0.10832876712083817,"Certified, HAR risk, no return forecast"
+2016,2014,learned + risk-miss rule,0,2,-0.11534681916236877,"Certified, HAR risk, no return forecast"
+2016,2014,learned + risk-miss rule,0,3,-0.12089359015226364,"Certified, HAR risk, no return forecast"
+2016,2014,learned + risk-miss rule,0,4,-0.1265721619129181,"Certified, HAR risk, no return forecast"
+2016,2014,learned + risk-miss rule,0,5,-0.1282205879688263,"Certified, HAR risk, no return forecast"
+2016,2014,learned + risk-miss rule,0,6,-0.12750683724880219,"Certified, HAR risk, no return forecast"
+2016,2014,learned + risk-miss rule,0,7,-0.12650059163570404,"Certified, HAR risk, no return forecast"
+2016,2014,learned + risk-miss rule,0,8,-0.12412407994270325,"Certified, HAR risk, no return forecast"
+2016,2015,learned,0,0,0.055376164615154266,"Certified, HAR risk, no return forecast"
+2016,2015,learned,0,1,0.05123211443424225,"Certified, HAR risk, no return forecast"
+2016,2015,learned,0,2,0.05699501186609268,"Certified, HAR risk, no return forecast"
+2016,2015,learned,0,3,0.061577439308166504,"Certified, HAR risk, no return forecast"
+2016,2015,learned,0,4,0.07717262953519821,"Certified, HAR risk, no return forecast"
+2016,2015,learned,0,5,0.07947476953268051,"Certified, HAR risk, no return forecast"
+2016,2015,learned,0,6,0.0857708528637886,"Certified, HAR risk, no return forecast"
+2016,2015,learned,0,7,0.09482800215482712,"Certified, HAR risk, no return forecast"
+2016,2015,learned,0,8,0.09416338056325912,"Certified, HAR risk, no return forecast"
+2016,2015,learned + risk-miss rule,0,0,0.05716357007622719,"Certified, HAR risk, no return forecast"
+2016,2015,learned + risk-miss rule,0,1,0.04982922971248627,"Certified, HAR risk, no return forecast"
+2016,2015,learned + risk-miss rule,0,2,0.05400722101330757,"Certified, HAR risk, no return forecast"
+2016,2015,learned + risk-miss rule,0,3,0.057616978883743286,"Certified, HAR risk, no return forecast"
+2016,2015,learned + risk-miss rule,0,4,0.06659521907567978,"Certified, HAR risk, no return forecast"
+2016,2015,learned + risk-miss rule,0,5,0.06923238933086395,"Certified, HAR risk, no return forecast"
+2016,2015,learned + risk-miss rule,0,6,0.07418279349803925,"Certified, HAR risk, no return forecast"
+2016,2015,learned + risk-miss rule,0,7,0.07915494590997696,"Certified, HAR risk, no return forecast"
+2016,2015,learned + risk-miss rule,0,8,0.08175522089004517,"Certified, HAR risk, no return forecast"
+2016,2013,learned,0,0,-0.0436798557639122,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2016,2013,learned,0,1,-0.038378115743398666,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2016,2013,learned,0,2,-0.0404355525970459,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2016,2013,learned,0,3,-0.04390324652194977,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2016,2013,learned,0,4,-0.04519415274262428,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2016,2013,learned,0,5,-0.04264441877603531,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2016,2013,learned,0,6,-0.040726546198129654,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2016,2013,learned,0,7,-0.035070016980171204,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2016,2013,learned,0,8,-0.031214304268360138,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2016,2013,learned + risk-miss rule,0,0,-0.05313225835561752,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2016,2013,learned + risk-miss rule,0,1,-0.052567243576049805,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2016,2013,learned + risk-miss rule,0,2,-0.05084669962525368,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2016,2013,learned + risk-miss rule,0,3,-0.050973836332559586,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2016,2013,learned + risk-miss rule,0,4,-0.05037125200033188,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2016,2013,learned + risk-miss rule,0,5,-0.04844389483332634,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2016,2013,learned + risk-miss rule,0,6,-0.045206740498542786,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2016,2013,learned + risk-miss rule,0,7,-0.04153243452310562,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2016,2013,learned + risk-miss rule,0,8,-0.03799984231591225,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2016,2014,learned,0,0,-0.11659760028123856,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2016,2014,learned,0,1,-0.12005415558815002,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2016,2014,learned,0,2,-0.1262941062450409,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2016,2014,learned,0,3,-0.12964199483394623,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2016,2014,learned,0,4,-0.13423076272010803,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2016,2014,learned,0,5,-0.13620226085186005,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2016,2014,learned,0,6,-0.1371201127767563,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2016,2014,learned,0,7,-0.13745921850204468,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2016,2014,learned,0,8,-0.13651244342327118,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2016,2014,learned + risk-miss rule,0,0,-0.10387757420539856,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2016,2014,learned + risk-miss rule,0,1,-0.10706973075866699,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2016,2014,learned + risk-miss rule,0,2,-0.1113976314663887,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2016,2014,learned + risk-miss rule,0,3,-0.11564359068870544,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2016,2014,learned + risk-miss rule,0,4,-0.11760726571083069,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2016,2014,learned + risk-miss rule,0,5,-0.11965605616569519,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2016,2014,learned + risk-miss rule,0,6,-0.11976362019777298,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2016,2014,learned + risk-miss rule,0,7,-0.12104310840368271,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2016,2014,learned + risk-miss rule,0,8,-0.11989223212003708,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2016,2015,learned,0,0,0.08271820098161697,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2016,2015,learned,0,1,0.06507539749145508,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2016,2015,learned,0,2,0.07239148765802383,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2016,2015,learned,0,3,0.08087281137704849,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2016,2015,learned,0,4,0.0955788642168045,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2016,2015,learned,0,5,0.09576359391212463,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2016,2015,learned,0,6,0.09906128793954849,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2016,2015,learned,0,7,0.10347355902194977,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2016,2015,learned,0,8,0.1080377921462059,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2016,2015,learned + risk-miss rule,0,0,0.07762043923139572,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2016,2015,learned + risk-miss rule,0,1,0.06616893410682678,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2016,2015,learned + risk-miss rule,0,2,0.07008275389671326,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2016,2015,learned + risk-miss rule,0,3,0.08009064942598343,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2016,2015,learned + risk-miss rule,0,4,0.08340606093406677,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2016,2015,learned + risk-miss rule,0,5,0.08648554980754852,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2016,2015,learned + risk-miss rule,0,6,0.08393904566764832,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2016,2015,learned + risk-miss rule,0,7,0.08416764438152313,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2016,2015,learned + risk-miss rule,0,8,0.08739347010850906,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2017,2014,learned,0,0,-0.10907166451215744,Certified ranker v2 (ours)
+2017,2014,learned,0,1,-0.11968321353197098,Certified ranker v2 (ours)
+2017,2014,learned,0,2,-0.12494693696498871,Certified ranker v2 (ours)
+2017,2014,learned,0,3,-0.12798379361629486,Certified ranker v2 (ours)
+2017,2014,learned,0,4,-0.13148844242095947,Certified ranker v2 (ours)
+2017,2014,learned,0,5,-0.133400559425354,Certified ranker v2 (ours)
+2017,2014,learned,0,6,-0.13346776366233826,Certified ranker v2 (ours)
+2017,2014,learned,0,7,-0.13288892805576324,Certified ranker v2 (ours)
+2017,2014,learned,0,8,-0.1334047168493271,Certified ranker v2 (ours)
+2017,2014,learned + risk-miss rule,0,0,-0.0983322337269783,Certified ranker v2 (ours)
+2017,2014,learned + risk-miss rule,0,1,-0.10770861804485321,Certified ranker v2 (ours)
+2017,2014,learned + risk-miss rule,0,2,-0.1123896911740303,Certified ranker v2 (ours)
+2017,2014,learned + risk-miss rule,0,3,-0.11433781683444977,Certified ranker v2 (ours)
+2017,2014,learned + risk-miss rule,0,4,-0.11752476543188095,Certified ranker v2 (ours)
+2017,2014,learned + risk-miss rule,0,5,-0.11873052269220352,Certified ranker v2 (ours)
+2017,2014,learned + risk-miss rule,0,6,-0.1183345764875412,Certified ranker v2 (ours)
+2017,2014,learned + risk-miss rule,0,7,-0.11770329624414444,Certified ranker v2 (ours)
+2017,2014,learned + risk-miss rule,0,8,-0.11764777451753616,Certified ranker v2 (ours)
+2017,2015,learned,0,0,0.026065977290272713,Certified ranker v2 (ours)
+2017,2015,learned,0,1,0.03271805867552757,Certified ranker v2 (ours)
+2017,2015,learned,0,2,0.031685180962085724,Certified ranker v2 (ours)
+2017,2015,learned,0,3,0.027222294360399246,Certified ranker v2 (ours)
+2017,2015,learned,0,4,0.030676865950226784,Certified ranker v2 (ours)
+2017,2015,learned,0,5,0.025259727612137794,Certified ranker v2 (ours)
+2017,2015,learned,0,6,0.02662096731364727,Certified ranker v2 (ours)
+2017,2015,learned,0,7,0.023650724440813065,Certified ranker v2 (ours)
+2017,2015,learned,0,8,0.02601933479309082,Certified ranker v2 (ours)
+2017,2015,learned + risk-miss rule,0,0,0.025710342451930046,Certified ranker v2 (ours)
+2017,2015,learned + risk-miss rule,0,1,0.030348092317581177,Certified ranker v2 (ours)
+2017,2015,learned + risk-miss rule,0,2,0.029369216412305832,Certified ranker v2 (ours)
+2017,2015,learned + risk-miss rule,0,3,0.02609272301197052,Certified ranker v2 (ours)
+2017,2015,learned + risk-miss rule,0,4,0.02737555094063282,Certified ranker v2 (ours)
+2017,2015,learned + risk-miss rule,0,5,0.026623796671628952,Certified ranker v2 (ours)
+2017,2015,learned + risk-miss rule,0,6,0.02482391707599163,Certified ranker v2 (ours)
+2017,2015,learned + risk-miss rule,0,7,0.02270730398595333,Certified ranker v2 (ours)
+2017,2015,learned + risk-miss rule,0,8,0.02444199100136757,Certified ranker v2 (ours)
+2017,2016,learned,0,0,-0.05994841828942299,Certified ranker v2 (ours)
+2017,2016,learned,0,1,-0.05925222113728523,Certified ranker v2 (ours)
+2017,2016,learned,0,2,-0.06766435503959656,Certified ranker v2 (ours)
+2017,2016,learned,0,3,-0.06946467608213425,Certified ranker v2 (ours)
+2017,2016,learned,0,4,-0.07010764628648758,Certified ranker v2 (ours)
+2017,2016,learned,0,5,-0.07575161010026932,Certified ranker v2 (ours)
+2017,2016,learned,0,6,-0.07311490178108215,Certified ranker v2 (ours)
+2017,2016,learned,0,7,-0.07407054305076599,Certified ranker v2 (ours)
+2017,2016,learned,0,8,-0.07372977584600449,Certified ranker v2 (ours)
+2017,2016,learned + risk-miss rule,0,0,-0.06333336979150772,Certified ranker v2 (ours)
+2017,2016,learned + risk-miss rule,0,1,-0.06877399235963821,Certified ranker v2 (ours)
+2017,2016,learned + risk-miss rule,0,2,-0.07305716723203659,Certified ranker v2 (ours)
+2017,2016,learned + risk-miss rule,0,3,-0.07633823156356812,Certified ranker v2 (ours)
+2017,2016,learned + risk-miss rule,0,4,-0.07553096115589142,Certified ranker v2 (ours)
+2017,2016,learned + risk-miss rule,0,5,-0.0808316245675087,Certified ranker v2 (ours)
+2017,2016,learned + risk-miss rule,0,6,-0.07774147391319275,Certified ranker v2 (ours)
+2017,2016,learned + risk-miss rule,0,7,-0.07451473921537399,Certified ranker v2 (ours)
+2017,2016,learned + risk-miss rule,0,8,-0.07375574856996536,Certified ranker v2 (ours)
+2017,2014,learned,0,0,-0.10907166451215744,"Certified, return forecast without the skill gate"
+2017,2014,learned,0,1,-0.11964429914951324,"Certified, return forecast without the skill gate"
+2017,2014,learned,0,2,-0.12490709125995636,"Certified, return forecast without the skill gate"
+2017,2014,learned,0,3,-0.12793511152267456,"Certified, return forecast without the skill gate"
+2017,2014,learned,0,4,-0.1314690113067627,"Certified, return forecast without the skill gate"
+2017,2014,learned,0,5,-0.13338921964168549,"Certified, return forecast without the skill gate"
+2017,2014,learned,0,6,-0.13344921171665192,"Certified, return forecast without the skill gate"
+2017,2014,learned,0,7,-0.13284870982170105,"Certified, return forecast without the skill gate"
+2017,2014,learned,0,8,-0.13337236642837524,"Certified, return forecast without the skill gate"
+2017,2014,learned + risk-miss rule,0,0,-0.0983322337269783,"Certified, return forecast without the skill gate"
+2017,2014,learned + risk-miss rule,0,1,-0.10767172276973724,"Certified, return forecast without the skill gate"
+2017,2014,learned + risk-miss rule,0,2,-0.11236345022916794,"Certified, return forecast without the skill gate"
+2017,2014,learned + risk-miss rule,0,3,-0.11431918293237686,"Certified, return forecast without the skill gate"
+2017,2014,learned + risk-miss rule,0,4,-0.11750408262014389,"Certified, return forecast without the skill gate"
+2017,2014,learned + risk-miss rule,0,5,-0.1187177523970604,"Certified, return forecast without the skill gate"
+2017,2014,learned + risk-miss rule,0,6,-0.1183033436536789,"Certified, return forecast without the skill gate"
+2017,2014,learned + risk-miss rule,0,7,-0.11768459528684616,"Certified, return forecast without the skill gate"
+2017,2014,learned + risk-miss rule,0,8,-0.11762724816799164,"Certified, return forecast without the skill gate"
+2017,2015,learned,0,0,0.026065977290272713,"Certified, return forecast without the skill gate"
+2017,2015,learned,0,1,0.03273012489080429,"Certified, return forecast without the skill gate"
+2017,2015,learned,0,2,0.031691450625658035,"Certified, return forecast without the skill gate"
+2017,2015,learned,0,3,0.027221858501434326,"Certified, return forecast without the skill gate"
+2017,2015,learned,0,4,0.030675789341330528,"Certified, return forecast without the skill gate"
+2017,2015,learned,0,5,0.025264400988817215,"Certified, return forecast without the skill gate"
+2017,2015,learned,0,6,0.02662229910492897,"Certified, return forecast without the skill gate"
+2017,2015,learned,0,7,0.02365226112306118,"Certified, return forecast without the skill gate"
+2017,2015,learned,0,8,0.02601870894432068,"Certified, return forecast without the skill gate"
+2017,2015,learned + risk-miss rule,0,0,0.025710342451930046,"Certified, return forecast without the skill gate"
+2017,2015,learned + risk-miss rule,0,1,0.030360976234078407,"Certified, return forecast without the skill gate"
+2017,2015,learned + risk-miss rule,0,2,0.02937290631234646,"Certified, return forecast without the skill gate"
+2017,2015,learned + risk-miss rule,0,3,0.026089200749993324,"Certified, return forecast without the skill gate"
+2017,2015,learned + risk-miss rule,0,4,0.027377011254429817,"Certified, return forecast without the skill gate"
+2017,2015,learned + risk-miss rule,0,5,0.0266268290579319,"Certified, return forecast without the skill gate"
+2017,2015,learned + risk-miss rule,0,6,0.024827074259519577,"Certified, return forecast without the skill gate"
+2017,2015,learned + risk-miss rule,0,7,0.02271175943315029,"Certified, return forecast without the skill gate"
+2017,2015,learned + risk-miss rule,0,8,0.024442143738269806,"Certified, return forecast without the skill gate"
+2017,2016,learned,0,0,-0.05994841828942299,"Certified, return forecast without the skill gate"
+2017,2016,learned,0,1,-0.05926385521888733,"Certified, return forecast without the skill gate"
+2017,2016,learned,0,2,-0.06766478717327118,"Certified, return forecast without the skill gate"
+2017,2016,learned,0,3,-0.06946863979101181,"Certified, return forecast without the skill gate"
+2017,2016,learned,0,4,-0.07011634111404419,"Certified, return forecast without the skill gate"
+2017,2016,learned,0,5,-0.07575016468763351,"Certified, return forecast without the skill gate"
+2017,2016,learned,0,6,-0.07311476022005081,"Certified, return forecast without the skill gate"
+2017,2016,learned,0,7,-0.07407139241695404,"Certified, return forecast without the skill gate"
+2017,2016,learned,0,8,-0.07373103499412537,"Certified, return forecast without the skill gate"
+2017,2016,learned + risk-miss rule,0,0,-0.06333336979150772,"Certified, return forecast without the skill gate"
+2017,2016,learned + risk-miss rule,0,1,-0.06878098845481873,"Certified, return forecast without the skill gate"
+2017,2016,learned + risk-miss rule,0,2,-0.07305619865655899,"Certified, return forecast without the skill gate"
+2017,2016,learned + risk-miss rule,0,3,-0.07634016871452332,"Certified, return forecast without the skill gate"
+2017,2016,learned + risk-miss rule,0,4,-0.07554308325052261,"Certified, return forecast without the skill gate"
+2017,2016,learned + risk-miss rule,0,5,-0.08082699030637741,"Certified, return forecast without the skill gate"
+2017,2016,learned + risk-miss rule,0,6,-0.07774163782596588,"Certified, return forecast without the skill gate"
+2017,2016,learned + risk-miss rule,0,7,-0.07451502233743668,"Certified, return forecast without the skill gate"
+2017,2016,learned + risk-miss rule,0,8,-0.07375813275575638,"Certified, return forecast without the skill gate"
+2017,2014,learned,0,0,-0.11103738099336624,"Certified, HAR risk, no return forecast"
+2017,2014,learned,0,1,-0.11888490617275238,"Certified, HAR risk, no return forecast"
+2017,2014,learned,0,2,-0.1267835646867752,"Certified, HAR risk, no return forecast"
+2017,2014,learned,0,3,-0.13320420682430267,"Certified, HAR risk, no return forecast"
+2017,2014,learned,0,4,-0.13792268931865692,"Certified, HAR risk, no return forecast"
+2017,2014,learned,0,5,-0.13945460319519043,"Certified, HAR risk, no return forecast"
+2017,2014,learned,0,6,-0.13873742520809174,"Certified, HAR risk, no return forecast"
+2017,2014,learned,0,7,-0.13671046495437622,"Certified, HAR risk, no return forecast"
+2017,2014,learned,0,8,-0.13435623049736023,"Certified, HAR risk, no return forecast"
+2017,2014,learned + risk-miss rule,0,0,-0.10071846842765808,"Certified, HAR risk, no return forecast"
+2017,2014,learned + risk-miss rule,0,1,-0.10832876712083817,"Certified, HAR risk, no return forecast"
+2017,2014,learned + risk-miss rule,0,2,-0.11534681916236877,"Certified, HAR risk, no return forecast"
+2017,2014,learned + risk-miss rule,0,3,-0.12089359015226364,"Certified, HAR risk, no return forecast"
+2017,2014,learned + risk-miss rule,0,4,-0.1265721619129181,"Certified, HAR risk, no return forecast"
+2017,2014,learned + risk-miss rule,0,5,-0.1282205879688263,"Certified, HAR risk, no return forecast"
+2017,2014,learned + risk-miss rule,0,6,-0.12750683724880219,"Certified, HAR risk, no return forecast"
+2017,2014,learned + risk-miss rule,0,7,-0.12650059163570404,"Certified, HAR risk, no return forecast"
+2017,2014,learned + risk-miss rule,0,8,-0.12412407994270325,"Certified, HAR risk, no return forecast"
+2017,2015,learned,0,0,0.055376164615154266,"Certified, HAR risk, no return forecast"
+2017,2015,learned,0,1,0.05123211443424225,"Certified, HAR risk, no return forecast"
+2017,2015,learned,0,2,0.05699501186609268,"Certified, HAR risk, no return forecast"
+2017,2015,learned,0,3,0.061577439308166504,"Certified, HAR risk, no return forecast"
+2017,2015,learned,0,4,0.07717262953519821,"Certified, HAR risk, no return forecast"
+2017,2015,learned,0,5,0.07947476953268051,"Certified, HAR risk, no return forecast"
+2017,2015,learned,0,6,0.0857708528637886,"Certified, HAR risk, no return forecast"
+2017,2015,learned,0,7,0.09482800215482712,"Certified, HAR risk, no return forecast"
+2017,2015,learned,0,8,0.09416338056325912,"Certified, HAR risk, no return forecast"
+2017,2015,learned + risk-miss rule,0,0,0.05716357007622719,"Certified, HAR risk, no return forecast"
+2017,2015,learned + risk-miss rule,0,1,0.04982922971248627,"Certified, HAR risk, no return forecast"
+2017,2015,learned + risk-miss rule,0,2,0.05400722101330757,"Certified, HAR risk, no return forecast"
+2017,2015,learned + risk-miss rule,0,3,0.057616978883743286,"Certified, HAR risk, no return forecast"
+2017,2015,learned + risk-miss rule,0,4,0.06659521907567978,"Certified, HAR risk, no return forecast"
+2017,2015,learned + risk-miss rule,0,5,0.06923238933086395,"Certified, HAR risk, no return forecast"
+2017,2015,learned + risk-miss rule,0,6,0.07418279349803925,"Certified, HAR risk, no return forecast"
+2017,2015,learned + risk-miss rule,0,7,0.07915494590997696,"Certified, HAR risk, no return forecast"
+2017,2015,learned + risk-miss rule,0,8,0.08175522089004517,"Certified, HAR risk, no return forecast"
+2017,2016,learned,0,0,-0.026906954124569893,"Certified, HAR risk, no return forecast"
+2017,2016,learned,0,1,-0.033391520380973816,"Certified, HAR risk, no return forecast"
+2017,2016,learned,0,2,-0.038840971887111664,"Certified, HAR risk, no return forecast"
+2017,2016,learned,0,3,-0.04821564257144928,"Certified, HAR risk, no return forecast"
+2017,2016,learned,0,4,-0.05454600602388382,"Certified, HAR risk, no return forecast"
+2017,2016,learned,0,5,-0.0584852360188961,"Certified, HAR risk, no return forecast"
+2017,2016,learned,0,6,-0.058608103543519974,"Certified, HAR risk, no return forecast"
+2017,2016,learned,0,7,-0.05844661593437195,"Certified, HAR risk, no return forecast"
+2017,2016,learned,0,8,-0.061885636299848557,"Certified, HAR risk, no return forecast"
+2017,2016,learned + risk-miss rule,0,0,-0.027837859466671944,"Certified, HAR risk, no return forecast"
+2017,2016,learned + risk-miss rule,0,1,-0.03635407239198685,"Certified, HAR risk, no return forecast"
+2017,2016,learned + risk-miss rule,0,2,-0.04077542573213577,"Certified, HAR risk, no return forecast"
+2017,2016,learned + risk-miss rule,0,3,-0.049159713089466095,"Certified, HAR risk, no return forecast"
+2017,2016,learned + risk-miss rule,0,4,-0.05541282519698143,"Certified, HAR risk, no return forecast"
+2017,2016,learned + risk-miss rule,0,5,-0.060056958347558975,"Certified, HAR risk, no return forecast"
+2017,2016,learned + risk-miss rule,0,6,-0.0591544546186924,"Certified, HAR risk, no return forecast"
+2017,2016,learned + risk-miss rule,0,7,-0.0565326027572155,"Certified, HAR risk, no return forecast"
+2017,2016,learned + risk-miss rule,0,8,-0.05887141451239586,"Certified, HAR risk, no return forecast"
+2017,2014,learned,0,0,-0.11659760028123856,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2017,2014,learned,0,1,-0.12005415558815002,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2017,2014,learned,0,2,-0.1262941062450409,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2017,2014,learned,0,3,-0.12964199483394623,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2017,2014,learned,0,4,-0.13423076272010803,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2017,2014,learned,0,5,-0.13620226085186005,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2017,2014,learned,0,6,-0.1371201127767563,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2017,2014,learned,0,7,-0.13745921850204468,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2017,2014,learned,0,8,-0.13651244342327118,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2017,2014,learned + risk-miss rule,0,0,-0.10387757420539856,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2017,2014,learned + risk-miss rule,0,1,-0.10706973075866699,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2017,2014,learned + risk-miss rule,0,2,-0.1113976314663887,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2017,2014,learned + risk-miss rule,0,3,-0.11564359068870544,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2017,2014,learned + risk-miss rule,0,4,-0.11760726571083069,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2017,2014,learned + risk-miss rule,0,5,-0.11965605616569519,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2017,2014,learned + risk-miss rule,0,6,-0.11976362019777298,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2017,2014,learned + risk-miss rule,0,7,-0.12104310840368271,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2017,2014,learned + risk-miss rule,0,8,-0.11989223212003708,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2017,2015,learned,0,0,0.08271820098161697,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2017,2015,learned,0,1,0.06507539749145508,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2017,2015,learned,0,2,0.07239148765802383,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2017,2015,learned,0,3,0.08087281137704849,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2017,2015,learned,0,4,0.0955788642168045,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2017,2015,learned,0,5,0.09576359391212463,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2017,2015,learned,0,6,0.09906128793954849,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2017,2015,learned,0,7,0.10347355902194977,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2017,2015,learned,0,8,0.1080377921462059,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2017,2015,learned + risk-miss rule,0,0,0.07762043923139572,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2017,2015,learned + risk-miss rule,0,1,0.06616893410682678,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2017,2015,learned + risk-miss rule,0,2,0.07008275389671326,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2017,2015,learned + risk-miss rule,0,3,0.08009064942598343,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2017,2015,learned + risk-miss rule,0,4,0.08340606093406677,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2017,2015,learned + risk-miss rule,0,5,0.08648554980754852,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2017,2015,learned + risk-miss rule,0,6,0.08393904566764832,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2017,2015,learned + risk-miss rule,0,7,0.08416764438152313,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2017,2015,learned + risk-miss rule,0,8,0.08739347010850906,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2017,2016,learned,0,0,-0.036500170826911926,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2017,2016,learned,0,1,-0.03943610563874245,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2017,2016,learned,0,2,-0.04119749367237091,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2017,2016,learned,0,3,-0.04432898014783859,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2017,2016,learned,0,4,-0.04741751402616501,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2017,2016,learned,0,5,-0.05174601078033447,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2017,2016,learned,0,6,-0.05378345400094986,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2017,2016,learned,0,7,-0.0548471175134182,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2017,2016,learned,0,8,-0.054868750274181366,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2017,2016,learned + risk-miss rule,0,0,-0.033961668610572815,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2017,2016,learned + risk-miss rule,0,1,-0.04034142941236496,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2017,2016,learned + risk-miss rule,0,2,-0.04259606823325157,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2017,2016,learned + risk-miss rule,0,3,-0.0454835444688797,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2017,2016,learned + risk-miss rule,0,4,-0.04857742413878441,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2017,2016,learned + risk-miss rule,0,5,-0.05395073816180229,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2017,2016,learned + risk-miss rule,0,6,-0.05488615855574608,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2017,2016,learned + risk-miss rule,0,7,-0.05452560633420944,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2017,2016,learned + risk-miss rule,0,8,-0.05460822954773903,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2018,2015,learned,0,0,0.026065977290272713,Certified ranker v2 (ours)
+2018,2015,learned,0,1,0.03271805867552757,Certified ranker v2 (ours)
+2018,2015,learned,0,2,0.031685180962085724,Certified ranker v2 (ours)
+2018,2015,learned,0,3,0.027222294360399246,Certified ranker v2 (ours)
+2018,2015,learned,0,4,0.030676865950226784,Certified ranker v2 (ours)
+2018,2015,learned,0,5,0.025259727612137794,Certified ranker v2 (ours)
+2018,2015,learned,0,6,0.02662096731364727,Certified ranker v2 (ours)
+2018,2015,learned,0,7,0.023650724440813065,Certified ranker v2 (ours)
+2018,2015,learned,0,8,0.02601933479309082,Certified ranker v2 (ours)
+2018,2015,learned + risk-miss rule,0,0,0.025710342451930046,Certified ranker v2 (ours)
+2018,2015,learned + risk-miss rule,0,1,0.030348092317581177,Certified ranker v2 (ours)
+2018,2015,learned + risk-miss rule,0,2,0.029369216412305832,Certified ranker v2 (ours)
+2018,2015,learned + risk-miss rule,0,3,0.02609272301197052,Certified ranker v2 (ours)
+2018,2015,learned + risk-miss rule,0,4,0.02737555094063282,Certified ranker v2 (ours)
+2018,2015,learned + risk-miss rule,0,5,0.026623796671628952,Certified ranker v2 (ours)
+2018,2015,learned + risk-miss rule,0,6,0.02482391707599163,Certified ranker v2 (ours)
+2018,2015,learned + risk-miss rule,0,7,0.02270730398595333,Certified ranker v2 (ours)
+2018,2015,learned + risk-miss rule,0,8,0.02444199100136757,Certified ranker v2 (ours)
+2018,2016,learned,0,0,-0.05994841828942299,Certified ranker v2 (ours)
+2018,2016,learned,0,1,-0.05925222113728523,Certified ranker v2 (ours)
+2018,2016,learned,0,2,-0.06766435503959656,Certified ranker v2 (ours)
+2018,2016,learned,0,3,-0.06946467608213425,Certified ranker v2 (ours)
+2018,2016,learned,0,4,-0.07010764628648758,Certified ranker v2 (ours)
+2018,2016,learned,0,5,-0.07575161010026932,Certified ranker v2 (ours)
+2018,2016,learned,0,6,-0.07311490178108215,Certified ranker v2 (ours)
+2018,2016,learned,0,7,-0.07407054305076599,Certified ranker v2 (ours)
+2018,2016,learned,0,8,-0.07372977584600449,Certified ranker v2 (ours)
+2018,2016,learned + risk-miss rule,0,0,-0.06333336979150772,Certified ranker v2 (ours)
+2018,2016,learned + risk-miss rule,0,1,-0.06877399235963821,Certified ranker v2 (ours)
+2018,2016,learned + risk-miss rule,0,2,-0.07305716723203659,Certified ranker v2 (ours)
+2018,2016,learned + risk-miss rule,0,3,-0.07633823156356812,Certified ranker v2 (ours)
+2018,2016,learned + risk-miss rule,0,4,-0.07553096115589142,Certified ranker v2 (ours)
+2018,2016,learned + risk-miss rule,0,5,-0.0808316245675087,Certified ranker v2 (ours)
+2018,2016,learned + risk-miss rule,0,6,-0.07774147391319275,Certified ranker v2 (ours)
+2018,2016,learned + risk-miss rule,0,7,-0.07451473921537399,Certified ranker v2 (ours)
+2018,2016,learned + risk-miss rule,0,8,-0.07375574856996536,Certified ranker v2 (ours)
+2018,2017,learned,0,0,-0.0783604308962822,Certified ranker v2 (ours)
+2018,2017,learned,0,1,-0.07562818378210068,Certified ranker v2 (ours)
+2018,2017,learned,0,2,-0.07439146190881729,Certified ranker v2 (ours)
+2018,2017,learned,0,3,-0.06797633320093155,Certified ranker v2 (ours)
+2018,2017,learned,0,4,-0.06557303667068481,Certified ranker v2 (ours)
+2018,2017,learned,0,5,-0.0651630163192749,Certified ranker v2 (ours)
+2018,2017,learned,0,6,-0.06554975360631943,Certified ranker v2 (ours)
+2018,2017,learned,0,7,-0.06709326803684235,Certified ranker v2 (ours)
+2018,2017,learned,0,8,-0.06743217259645462,Certified ranker v2 (ours)
+2018,2017,learned + risk-miss rule,0,0,-0.07884686440229416,Certified ranker v2 (ours)
+2018,2017,learned + risk-miss rule,0,1,-0.07807771116495132,Certified ranker v2 (ours)
+2018,2017,learned + risk-miss rule,0,2,-0.07630135864019394,Certified ranker v2 (ours)
+2018,2017,learned + risk-miss rule,0,3,-0.07065752893686295,Certified ranker v2 (ours)
+2018,2017,learned + risk-miss rule,0,4,-0.06797623634338379,Certified ranker v2 (ours)
+2018,2017,learned + risk-miss rule,0,5,-0.06703261286020279,Certified ranker v2 (ours)
+2018,2017,learned + risk-miss rule,0,6,-0.06757589429616928,Certified ranker v2 (ours)
+2018,2017,learned + risk-miss rule,0,7,-0.0687166303396225,Certified ranker v2 (ours)
+2018,2017,learned + risk-miss rule,0,8,-0.06946529448032379,Certified ranker v2 (ours)
+2018,2015,learned,0,0,0.026065977290272713,"Certified, return forecast without the skill gate"
+2018,2015,learned,0,1,0.03273012489080429,"Certified, return forecast without the skill gate"
+2018,2015,learned,0,2,0.031691450625658035,"Certified, return forecast without the skill gate"
+2018,2015,learned,0,3,0.027221858501434326,"Certified, return forecast without the skill gate"
+2018,2015,learned,0,4,0.030675789341330528,"Certified, return forecast without the skill gate"
+2018,2015,learned,0,5,0.025264400988817215,"Certified, return forecast without the skill gate"
+2018,2015,learned,0,6,0.02662229910492897,"Certified, return forecast without the skill gate"
+2018,2015,learned,0,7,0.02365226112306118,"Certified, return forecast without the skill gate"
+2018,2015,learned,0,8,0.02601870894432068,"Certified, return forecast without the skill gate"
+2018,2015,learned + risk-miss rule,0,0,0.025710342451930046,"Certified, return forecast without the skill gate"
+2018,2015,learned + risk-miss rule,0,1,0.030360976234078407,"Certified, return forecast without the skill gate"
+2018,2015,learned + risk-miss rule,0,2,0.02937290631234646,"Certified, return forecast without the skill gate"
+2018,2015,learned + risk-miss rule,0,3,0.026089200749993324,"Certified, return forecast without the skill gate"
+2018,2015,learned + risk-miss rule,0,4,0.027377011254429817,"Certified, return forecast without the skill gate"
+2018,2015,learned + risk-miss rule,0,5,0.0266268290579319,"Certified, return forecast without the skill gate"
+2018,2015,learned + risk-miss rule,0,6,0.024827074259519577,"Certified, return forecast without the skill gate"
+2018,2015,learned + risk-miss rule,0,7,0.02271175943315029,"Certified, return forecast without the skill gate"
+2018,2015,learned + risk-miss rule,0,8,0.024442143738269806,"Certified, return forecast without the skill gate"
+2018,2016,learned,0,0,-0.05994841828942299,"Certified, return forecast without the skill gate"
+2018,2016,learned,0,1,-0.05926385521888733,"Certified, return forecast without the skill gate"
+2018,2016,learned,0,2,-0.06766478717327118,"Certified, return forecast without the skill gate"
+2018,2016,learned,0,3,-0.06946863979101181,"Certified, return forecast without the skill gate"
+2018,2016,learned,0,4,-0.07011634111404419,"Certified, return forecast without the skill gate"
+2018,2016,learned,0,5,-0.07575016468763351,"Certified, return forecast without the skill gate"
+2018,2016,learned,0,6,-0.07311476022005081,"Certified, return forecast without the skill gate"
+2018,2016,learned,0,7,-0.07407139241695404,"Certified, return forecast without the skill gate"
+2018,2016,learned,0,8,-0.07373103499412537,"Certified, return forecast without the skill gate"
+2018,2016,learned + risk-miss rule,0,0,-0.06333336979150772,"Certified, return forecast without the skill gate"
+2018,2016,learned + risk-miss rule,0,1,-0.06878098845481873,"Certified, return forecast without the skill gate"
+2018,2016,learned + risk-miss rule,0,2,-0.07305619865655899,"Certified, return forecast without the skill gate"
+2018,2016,learned + risk-miss rule,0,3,-0.07634016871452332,"Certified, return forecast without the skill gate"
+2018,2016,learned + risk-miss rule,0,4,-0.07554308325052261,"Certified, return forecast without the skill gate"
+2018,2016,learned + risk-miss rule,0,5,-0.08082699030637741,"Certified, return forecast without the skill gate"
+2018,2016,learned + risk-miss rule,0,6,-0.07774163782596588,"Certified, return forecast without the skill gate"
+2018,2016,learned + risk-miss rule,0,7,-0.07451502233743668,"Certified, return forecast without the skill gate"
+2018,2016,learned + risk-miss rule,0,8,-0.07375813275575638,"Certified, return forecast without the skill gate"
+2018,2017,learned,0,0,-0.0783604308962822,"Certified, return forecast without the skill gate"
+2018,2017,learned,0,1,-0.07563962042331696,"Certified, return forecast without the skill gate"
+2018,2017,learned,0,2,-0.0743950754404068,"Certified, return forecast without the skill gate"
+2018,2017,learned,0,3,-0.06797590106725693,"Certified, return forecast without the skill gate"
+2018,2017,learned,0,4,-0.06558645516633987,"Certified, return forecast without the skill gate"
+2018,2017,learned,0,5,-0.06517248600721359,"Certified, return forecast without the skill gate"
+2018,2017,learned,0,6,-0.06554747372865677,"Certified, return forecast without the skill gate"
+2018,2017,learned,0,7,-0.06710274517536163,"Certified, return forecast without the skill gate"
+2018,2017,learned,0,8,-0.06743111461400986,"Certified, return forecast without the skill gate"
+2018,2017,learned + risk-miss rule,0,0,-0.07884686440229416,"Certified, return forecast without the skill gate"
+2018,2017,learned + risk-miss rule,0,1,-0.07808846980333328,"Certified, return forecast without the skill gate"
+2018,2017,learned + risk-miss rule,0,2,-0.07630345970392227,"Certified, return forecast without the skill gate"
+2018,2017,learned + risk-miss rule,0,3,-0.07065653800964355,"Certified, return forecast without the skill gate"
+2018,2017,learned + risk-miss rule,0,4,-0.06798813492059708,"Certified, return forecast without the skill gate"
+2018,2017,learned + risk-miss rule,0,5,-0.06703592091798782,"Certified, return forecast without the skill gate"
+2018,2017,learned + risk-miss rule,0,6,-0.06757380068302155,"Certified, return forecast without the skill gate"
+2018,2017,learned + risk-miss rule,0,7,-0.06872475892305374,"Certified, return forecast without the skill gate"
+2018,2017,learned + risk-miss rule,0,8,-0.06946338713169098,"Certified, return forecast without the skill gate"
+2018,2015,learned,0,0,0.055376164615154266,"Certified, HAR risk, no return forecast"
+2018,2015,learned,0,1,0.05123211443424225,"Certified, HAR risk, no return forecast"
+2018,2015,learned,0,2,0.05699501186609268,"Certified, HAR risk, no return forecast"
+2018,2015,learned,0,3,0.061577439308166504,"Certified, HAR risk, no return forecast"
+2018,2015,learned,0,4,0.07717262953519821,"Certified, HAR risk, no return forecast"
+2018,2015,learned,0,5,0.07947476953268051,"Certified, HAR risk, no return forecast"
+2018,2015,learned,0,6,0.0857708528637886,"Certified, HAR risk, no return forecast"
+2018,2015,learned,0,7,0.09482800215482712,"Certified, HAR risk, no return forecast"
+2018,2015,learned,0,8,0.09416338056325912,"Certified, HAR risk, no return forecast"
+2018,2015,learned + risk-miss rule,0,0,0.05716357007622719,"Certified, HAR risk, no return forecast"
+2018,2015,learned + risk-miss rule,0,1,0.04982922971248627,"Certified, HAR risk, no return forecast"
+2018,2015,learned + risk-miss rule,0,2,0.05400722101330757,"Certified, HAR risk, no return forecast"
+2018,2015,learned + risk-miss rule,0,3,0.057616978883743286,"Certified, HAR risk, no return forecast"
+2018,2015,learned + risk-miss rule,0,4,0.06659521907567978,"Certified, HAR risk, no return forecast"
+2018,2015,learned + risk-miss rule,0,5,0.06923238933086395,"Certified, HAR risk, no return forecast"
+2018,2015,learned + risk-miss rule,0,6,0.07418279349803925,"Certified, HAR risk, no return forecast"
+2018,2015,learned + risk-miss rule,0,7,0.07915494590997696,"Certified, HAR risk, no return forecast"
+2018,2015,learned + risk-miss rule,0,8,0.08175522089004517,"Certified, HAR risk, no return forecast"
+2018,2016,learned,0,0,-0.026906954124569893,"Certified, HAR risk, no return forecast"
+2018,2016,learned,0,1,-0.033391520380973816,"Certified, HAR risk, no return forecast"
+2018,2016,learned,0,2,-0.038840971887111664,"Certified, HAR risk, no return forecast"
+2018,2016,learned,0,3,-0.04821564257144928,"Certified, HAR risk, no return forecast"
+2018,2016,learned,0,4,-0.05454600602388382,"Certified, HAR risk, no return forecast"
+2018,2016,learned,0,5,-0.0584852360188961,"Certified, HAR risk, no return forecast"
+2018,2016,learned,0,6,-0.058608103543519974,"Certified, HAR risk, no return forecast"
+2018,2016,learned,0,7,-0.05844661593437195,"Certified, HAR risk, no return forecast"
+2018,2016,learned,0,8,-0.061885636299848557,"Certified, HAR risk, no return forecast"
+2018,2016,learned + risk-miss rule,0,0,-0.027837859466671944,"Certified, HAR risk, no return forecast"
+2018,2016,learned + risk-miss rule,0,1,-0.03635407239198685,"Certified, HAR risk, no return forecast"
+2018,2016,learned + risk-miss rule,0,2,-0.04077542573213577,"Certified, HAR risk, no return forecast"
+2018,2016,learned + risk-miss rule,0,3,-0.049159713089466095,"Certified, HAR risk, no return forecast"
+2018,2016,learned + risk-miss rule,0,4,-0.05541282519698143,"Certified, HAR risk, no return forecast"
+2018,2016,learned + risk-miss rule,0,5,-0.060056958347558975,"Certified, HAR risk, no return forecast"
+2018,2016,learned + risk-miss rule,0,6,-0.0591544546186924,"Certified, HAR risk, no return forecast"
+2018,2016,learned + risk-miss rule,0,7,-0.0565326027572155,"Certified, HAR risk, no return forecast"
+2018,2016,learned + risk-miss rule,0,8,-0.05887141451239586,"Certified, HAR risk, no return forecast"
+2018,2017,learned,0,0,-0.0719878301024437,"Certified, HAR risk, no return forecast"
+2018,2017,learned,0,1,-0.06758157163858414,"Certified, HAR risk, no return forecast"
+2018,2017,learned,0,2,-0.06866199523210526,"Certified, HAR risk, no return forecast"
+2018,2017,learned,0,3,-0.06402270495891571,"Certified, HAR risk, no return forecast"
+2018,2017,learned,0,4,-0.06324607878923416,"Certified, HAR risk, no return forecast"
+2018,2017,learned,0,5,-0.06036978214979172,"Certified, HAR risk, no return forecast"
+2018,2017,learned,0,6,-0.060896795243024826,"Certified, HAR risk, no return forecast"
+2018,2017,learned,0,7,-0.059490304440259933,"Certified, HAR risk, no return forecast"
+2018,2017,learned,0,8,-0.05938611552119255,"Certified, HAR risk, no return forecast"
+2018,2017,learned + risk-miss rule,0,0,-0.07148649543523788,"Certified, HAR risk, no return forecast"
+2018,2017,learned + risk-miss rule,0,1,-0.06877555698156357,"Certified, HAR risk, no return forecast"
+2018,2017,learned + risk-miss rule,0,2,-0.06959927827119827,"Certified, HAR risk, no return forecast"
+2018,2017,learned + risk-miss rule,0,3,-0.06440508365631104,"Certified, HAR risk, no return forecast"
+2018,2017,learned + risk-miss rule,0,4,-0.06230928748846054,"Certified, HAR risk, no return forecast"
+2018,2017,learned + risk-miss rule,0,5,-0.06068551912903786,"Certified, HAR risk, no return forecast"
+2018,2017,learned + risk-miss rule,0,6,-0.06015565246343613,"Certified, HAR risk, no return forecast"
+2018,2017,learned + risk-miss rule,0,7,-0.060567956417798996,"Certified, HAR risk, no return forecast"
+2018,2017,learned + risk-miss rule,0,8,-0.06135812774300575,"Certified, HAR risk, no return forecast"
+2018,2015,learned,0,0,0.08271820098161697,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2018,2015,learned,0,1,0.06507539749145508,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2018,2015,learned,0,2,0.07239148765802383,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2018,2015,learned,0,3,0.08087281137704849,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2018,2015,learned,0,4,0.0955788642168045,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2018,2015,learned,0,5,0.09576359391212463,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2018,2015,learned,0,6,0.09906128793954849,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2018,2015,learned,0,7,0.10347355902194977,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2018,2015,learned,0,8,0.1080377921462059,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2018,2015,learned + risk-miss rule,0,0,0.07762043923139572,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2018,2015,learned + risk-miss rule,0,1,0.06616893410682678,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2018,2015,learned + risk-miss rule,0,2,0.07008275389671326,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2018,2015,learned + risk-miss rule,0,3,0.08009064942598343,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2018,2015,learned + risk-miss rule,0,4,0.08340606093406677,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2018,2015,learned + risk-miss rule,0,5,0.08648554980754852,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2018,2015,learned + risk-miss rule,0,6,0.08393904566764832,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2018,2015,learned + risk-miss rule,0,7,0.08416764438152313,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2018,2015,learned + risk-miss rule,0,8,0.08739347010850906,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2018,2016,learned,0,0,-0.036500170826911926,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2018,2016,learned,0,1,-0.03943610563874245,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2018,2016,learned,0,2,-0.04119749367237091,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2018,2016,learned,0,3,-0.04432898014783859,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2018,2016,learned,0,4,-0.04741751402616501,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2018,2016,learned,0,5,-0.05174601078033447,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2018,2016,learned,0,6,-0.05378345400094986,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2018,2016,learned,0,7,-0.0548471175134182,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2018,2016,learned,0,8,-0.054868750274181366,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2018,2016,learned + risk-miss rule,0,0,-0.033961668610572815,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2018,2016,learned + risk-miss rule,0,1,-0.04034142941236496,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2018,2016,learned + risk-miss rule,0,2,-0.04259606823325157,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2018,2016,learned + risk-miss rule,0,3,-0.0454835444688797,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2018,2016,learned + risk-miss rule,0,4,-0.04857742413878441,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2018,2016,learned + risk-miss rule,0,5,-0.05395073816180229,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2018,2016,learned + risk-miss rule,0,6,-0.05488615855574608,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2018,2016,learned + risk-miss rule,0,7,-0.05452560633420944,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2018,2016,learned + risk-miss rule,0,8,-0.05460822954773903,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2018,2017,learned,0,0,-0.016710465773940086,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2018,2017,learned,0,1,-0.023430535569787025,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2018,2017,learned,0,2,-0.022432606667280197,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2018,2017,learned,0,3,-0.0224415585398674,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2018,2017,learned,0,4,-0.020892353728413582,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2018,2017,learned,0,5,-0.020119521766901016,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2018,2017,learned,0,6,-0.01983197033405304,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2018,2017,learned,0,7,-0.019602593034505844,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2018,2017,learned,0,8,-0.01890752464532852,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2018,2017,learned + risk-miss rule,0,0,-0.010244025848805904,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2018,2017,learned + risk-miss rule,0,1,-0.019718343392014503,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2018,2017,learned + risk-miss rule,0,2,-0.01935085467994213,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2018,2017,learned + risk-miss rule,0,3,-0.020206550136208534,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2018,2017,learned + risk-miss rule,0,4,-0.01919993758201599,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2018,2017,learned + risk-miss rule,0,5,-0.018986370414495468,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2018,2017,learned + risk-miss rule,0,6,-0.018625926226377487,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2018,2017,learned + risk-miss rule,0,7,-0.01809053309261799,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2018,2017,learned + risk-miss rule,0,8,-0.01725001633167267,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2019,2016,learned,0,0,-0.05994841828942299,Certified ranker v2 (ours)
+2019,2016,learned,0,1,-0.05925222113728523,Certified ranker v2 (ours)
+2019,2016,learned,0,2,-0.06766435503959656,Certified ranker v2 (ours)
+2019,2016,learned,0,3,-0.06946467608213425,Certified ranker v2 (ours)
+2019,2016,learned,0,4,-0.07010764628648758,Certified ranker v2 (ours)
+2019,2016,learned,0,5,-0.07575161010026932,Certified ranker v2 (ours)
+2019,2016,learned,0,6,-0.07311490178108215,Certified ranker v2 (ours)
+2019,2016,learned,0,7,-0.07407054305076599,Certified ranker v2 (ours)
+2019,2016,learned,0,8,-0.07372977584600449,Certified ranker v2 (ours)
+2019,2016,learned + risk-miss rule,0,0,-0.06333336979150772,Certified ranker v2 (ours)
+2019,2016,learned + risk-miss rule,0,1,-0.06877399235963821,Certified ranker v2 (ours)
+2019,2016,learned + risk-miss rule,0,2,-0.07305716723203659,Certified ranker v2 (ours)
+2019,2016,learned + risk-miss rule,0,3,-0.07633823156356812,Certified ranker v2 (ours)
+2019,2016,learned + risk-miss rule,0,4,-0.07553096115589142,Certified ranker v2 (ours)
+2019,2016,learned + risk-miss rule,0,5,-0.0808316245675087,Certified ranker v2 (ours)
+2019,2016,learned + risk-miss rule,0,6,-0.07774147391319275,Certified ranker v2 (ours)
+2019,2016,learned + risk-miss rule,0,7,-0.07451473921537399,Certified ranker v2 (ours)
+2019,2016,learned + risk-miss rule,0,8,-0.07375574856996536,Certified ranker v2 (ours)
+2019,2017,learned,0,0,-0.0783604308962822,Certified ranker v2 (ours)
+2019,2017,learned,0,1,-0.07562818378210068,Certified ranker v2 (ours)
+2019,2017,learned,0,2,-0.07439146190881729,Certified ranker v2 (ours)
+2019,2017,learned,0,3,-0.06797633320093155,Certified ranker v2 (ours)
+2019,2017,learned,0,4,-0.06557303667068481,Certified ranker v2 (ours)
+2019,2017,learned,0,5,-0.0651630163192749,Certified ranker v2 (ours)
+2019,2017,learned,0,6,-0.06554975360631943,Certified ranker v2 (ours)
+2019,2017,learned,0,7,-0.06709326803684235,Certified ranker v2 (ours)
+2019,2017,learned,0,8,-0.06743217259645462,Certified ranker v2 (ours)
+2019,2017,learned + risk-miss rule,0,0,-0.07884686440229416,Certified ranker v2 (ours)
+2019,2017,learned + risk-miss rule,0,1,-0.07807771116495132,Certified ranker v2 (ours)
+2019,2017,learned + risk-miss rule,0,2,-0.07630135864019394,Certified ranker v2 (ours)
+2019,2017,learned + risk-miss rule,0,3,-0.07065752893686295,Certified ranker v2 (ours)
+2019,2017,learned + risk-miss rule,0,4,-0.06797623634338379,Certified ranker v2 (ours)
+2019,2017,learned + risk-miss rule,0,5,-0.06703261286020279,Certified ranker v2 (ours)
+2019,2017,learned + risk-miss rule,0,6,-0.06757589429616928,Certified ranker v2 (ours)
+2019,2017,learned + risk-miss rule,0,7,-0.0687166303396225,Certified ranker v2 (ours)
+2019,2017,learned + risk-miss rule,0,8,-0.06946529448032379,Certified ranker v2 (ours)
+2019,2018,learned,0,0,0.11285880953073502,Certified ranker v2 (ours)
+2019,2018,learned,0,1,0.09783872216939926,Certified ranker v2 (ours)
+2019,2018,learned,0,2,0.08209747076034546,Certified ranker v2 (ours)
+2019,2018,learned,0,3,0.10461671650409698,Certified ranker v2 (ours)
+2019,2018,learned,0,4,0.09476950019598007,Certified ranker v2 (ours)
+2019,2018,learned,0,5,0.1057143583893776,Certified ranker v2 (ours)
+2019,2018,learned,0,6,0.10188822448253632,Certified ranker v2 (ours)
+2019,2018,learned,0,7,0.1070401668548584,Certified ranker v2 (ours)
+2019,2018,learned,0,8,0.09410049766302109,Certified ranker v2 (ours)
+2019,2018,learned + risk-miss rule,0,0,0.09634798020124435,Certified ranker v2 (ours)
+2019,2018,learned + risk-miss rule,0,1,0.08491242676973343,Certified ranker v2 (ours)
+2019,2018,learned + risk-miss rule,0,2,0.07138790190219879,Certified ranker v2 (ours)
+2019,2018,learned + risk-miss rule,0,3,0.08678968250751495,Certified ranker v2 (ours)
+2019,2018,learned + risk-miss rule,0,4,0.07620342075824738,Certified ranker v2 (ours)
+2019,2018,learned + risk-miss rule,0,5,0.08374787122011185,Certified ranker v2 (ours)
+2019,2018,learned + risk-miss rule,0,6,0.08113118261098862,Certified ranker v2 (ours)
+2019,2018,learned + risk-miss rule,0,7,0.07958153635263443,Certified ranker v2 (ours)
+2019,2018,learned + risk-miss rule,0,8,0.07474745810031891,Certified ranker v2 (ours)
+2019,2016,learned,0,0,-0.05994841828942299,"Certified, return forecast without the skill gate"
+2019,2016,learned,0,1,-0.05926385521888733,"Certified, return forecast without the skill gate"
+2019,2016,learned,0,2,-0.06766478717327118,"Certified, return forecast without the skill gate"
+2019,2016,learned,0,3,-0.06946863979101181,"Certified, return forecast without the skill gate"
+2019,2016,learned,0,4,-0.07011634111404419,"Certified, return forecast without the skill gate"
+2019,2016,learned,0,5,-0.07575016468763351,"Certified, return forecast without the skill gate"
+2019,2016,learned,0,6,-0.07311476022005081,"Certified, return forecast without the skill gate"
+2019,2016,learned,0,7,-0.07407139241695404,"Certified, return forecast without the skill gate"
+2019,2016,learned,0,8,-0.07373103499412537,"Certified, return forecast without the skill gate"
+2019,2016,learned + risk-miss rule,0,0,-0.06333336979150772,"Certified, return forecast without the skill gate"
+2019,2016,learned + risk-miss rule,0,1,-0.06878098845481873,"Certified, return forecast without the skill gate"
+2019,2016,learned + risk-miss rule,0,2,-0.07305619865655899,"Certified, return forecast without the skill gate"
+2019,2016,learned + risk-miss rule,0,3,-0.07634016871452332,"Certified, return forecast without the skill gate"
+2019,2016,learned + risk-miss rule,0,4,-0.07554308325052261,"Certified, return forecast without the skill gate"
+2019,2016,learned + risk-miss rule,0,5,-0.08082699030637741,"Certified, return forecast without the skill gate"
+2019,2016,learned + risk-miss rule,0,6,-0.07774163782596588,"Certified, return forecast without the skill gate"
+2019,2016,learned + risk-miss rule,0,7,-0.07451502233743668,"Certified, return forecast without the skill gate"
+2019,2016,learned + risk-miss rule,0,8,-0.07375813275575638,"Certified, return forecast without the skill gate"
+2019,2017,learned,0,0,-0.0783604308962822,"Certified, return forecast without the skill gate"
+2019,2017,learned,0,1,-0.07563962042331696,"Certified, return forecast without the skill gate"
+2019,2017,learned,0,2,-0.0743950754404068,"Certified, return forecast without the skill gate"
+2019,2017,learned,0,3,-0.06797590106725693,"Certified, return forecast without the skill gate"
+2019,2017,learned,0,4,-0.06558645516633987,"Certified, return forecast without the skill gate"
+2019,2017,learned,0,5,-0.06517248600721359,"Certified, return forecast without the skill gate"
+2019,2017,learned,0,6,-0.06554747372865677,"Certified, return forecast without the skill gate"
+2019,2017,learned,0,7,-0.06710274517536163,"Certified, return forecast without the skill gate"
+2019,2017,learned,0,8,-0.06743111461400986,"Certified, return forecast without the skill gate"
+2019,2017,learned + risk-miss rule,0,0,-0.07884686440229416,"Certified, return forecast without the skill gate"
+2019,2017,learned + risk-miss rule,0,1,-0.07808846980333328,"Certified, return forecast without the skill gate"
+2019,2017,learned + risk-miss rule,0,2,-0.07630345970392227,"Certified, return forecast without the skill gate"
+2019,2017,learned + risk-miss rule,0,3,-0.07065653800964355,"Certified, return forecast without the skill gate"
+2019,2017,learned + risk-miss rule,0,4,-0.06798813492059708,"Certified, return forecast without the skill gate"
+2019,2017,learned + risk-miss rule,0,5,-0.06703592091798782,"Certified, return forecast without the skill gate"
+2019,2017,learned + risk-miss rule,0,6,-0.06757380068302155,"Certified, return forecast without the skill gate"
+2019,2017,learned + risk-miss rule,0,7,-0.06872475892305374,"Certified, return forecast without the skill gate"
+2019,2017,learned + risk-miss rule,0,8,-0.06946338713169098,"Certified, return forecast without the skill gate"
+2019,2018,learned,0,0,0.11285880953073502,"Certified, return forecast without the skill gate"
+2019,2018,learned,0,1,0.09783023595809937,"Certified, return forecast without the skill gate"
+2019,2018,learned,0,2,0.08207709342241287,"Certified, return forecast without the skill gate"
+2019,2018,learned,0,3,0.10459621995687485,"Certified, return forecast without the skill gate"
+2019,2018,learned,0,4,0.09474319964647293,"Certified, return forecast without the skill gate"
+2019,2018,learned,0,5,0.10572780668735504,"Certified, return forecast without the skill gate"
+2019,2018,learned,0,6,0.10189865529537201,"Certified, return forecast without the skill gate"
+2019,2018,learned,0,7,0.10704388469457626,"Certified, return forecast without the skill gate"
+2019,2018,learned,0,8,0.09409187734127045,"Certified, return forecast without the skill gate"
+2019,2018,learned + risk-miss rule,0,0,0.09634798020124435,"Certified, return forecast without the skill gate"
+2019,2018,learned + risk-miss rule,0,1,0.08489485085010529,"Certified, return forecast without the skill gate"
+2019,2018,learned + risk-miss rule,0,2,0.07137446105480194,"Certified, return forecast without the skill gate"
+2019,2018,learned + risk-miss rule,0,3,0.08677738159894943,"Certified, return forecast without the skill gate"
+2019,2018,learned + risk-miss rule,0,4,0.07620833814144135,"Certified, return forecast without the skill gate"
+2019,2018,learned + risk-miss rule,0,5,0.08377804607152939,"Certified, return forecast without the skill gate"
+2019,2018,learned + risk-miss rule,0,6,0.08114419132471085,"Certified, return forecast without the skill gate"
+2019,2018,learned + risk-miss rule,0,7,0.07958454638719559,"Certified, return forecast without the skill gate"
+2019,2018,learned + risk-miss rule,0,8,0.07474465668201447,"Certified, return forecast without the skill gate"
+2019,2016,learned,0,0,-0.026906954124569893,"Certified, HAR risk, no return forecast"
+2019,2016,learned,0,1,-0.033391520380973816,"Certified, HAR risk, no return forecast"
+2019,2016,learned,0,2,-0.038840971887111664,"Certified, HAR risk, no return forecast"
+2019,2016,learned,0,3,-0.04821564257144928,"Certified, HAR risk, no return forecast"
+2019,2016,learned,0,4,-0.05454600602388382,"Certified, HAR risk, no return forecast"
+2019,2016,learned,0,5,-0.0584852360188961,"Certified, HAR risk, no return forecast"
+2019,2016,learned,0,6,-0.058608103543519974,"Certified, HAR risk, no return forecast"
+2019,2016,learned,0,7,-0.05844661593437195,"Certified, HAR risk, no return forecast"
+2019,2016,learned,0,8,-0.061885636299848557,"Certified, HAR risk, no return forecast"
+2019,2016,learned + risk-miss rule,0,0,-0.027837859466671944,"Certified, HAR risk, no return forecast"
+2019,2016,learned + risk-miss rule,0,1,-0.03635407239198685,"Certified, HAR risk, no return forecast"
+2019,2016,learned + risk-miss rule,0,2,-0.04077542573213577,"Certified, HAR risk, no return forecast"
+2019,2016,learned + risk-miss rule,0,3,-0.049159713089466095,"Certified, HAR risk, no return forecast"
+2019,2016,learned + risk-miss rule,0,4,-0.05541282519698143,"Certified, HAR risk, no return forecast"
+2019,2016,learned + risk-miss rule,0,5,-0.060056958347558975,"Certified, HAR risk, no return forecast"
+2019,2016,learned + risk-miss rule,0,6,-0.0591544546186924,"Certified, HAR risk, no return forecast"
+2019,2016,learned + risk-miss rule,0,7,-0.0565326027572155,"Certified, HAR risk, no return forecast"
+2019,2016,learned + risk-miss rule,0,8,-0.05887141451239586,"Certified, HAR risk, no return forecast"
+2019,2017,learned,0,0,-0.0719878301024437,"Certified, HAR risk, no return forecast"
+2019,2017,learned,0,1,-0.06758157163858414,"Certified, HAR risk, no return forecast"
+2019,2017,learned,0,2,-0.06866199523210526,"Certified, HAR risk, no return forecast"
+2019,2017,learned,0,3,-0.06402270495891571,"Certified, HAR risk, no return forecast"
+2019,2017,learned,0,4,-0.06324607878923416,"Certified, HAR risk, no return forecast"
+2019,2017,learned,0,5,-0.06036978214979172,"Certified, HAR risk, no return forecast"
+2019,2017,learned,0,6,-0.060896795243024826,"Certified, HAR risk, no return forecast"
+2019,2017,learned,0,7,-0.059490304440259933,"Certified, HAR risk, no return forecast"
+2019,2017,learned,0,8,-0.05938611552119255,"Certified, HAR risk, no return forecast"
+2019,2017,learned + risk-miss rule,0,0,-0.07148649543523788,"Certified, HAR risk, no return forecast"
+2019,2017,learned + risk-miss rule,0,1,-0.06877555698156357,"Certified, HAR risk, no return forecast"
+2019,2017,learned + risk-miss rule,0,2,-0.06959927827119827,"Certified, HAR risk, no return forecast"
+2019,2017,learned + risk-miss rule,0,3,-0.06440508365631104,"Certified, HAR risk, no return forecast"
+2019,2017,learned + risk-miss rule,0,4,-0.06230928748846054,"Certified, HAR risk, no return forecast"
+2019,2017,learned + risk-miss rule,0,5,-0.06068551912903786,"Certified, HAR risk, no return forecast"
+2019,2017,learned + risk-miss rule,0,6,-0.06015565246343613,"Certified, HAR risk, no return forecast"
+2019,2017,learned + risk-miss rule,0,7,-0.060567956417798996,"Certified, HAR risk, no return forecast"
+2019,2017,learned + risk-miss rule,0,8,-0.06135812774300575,"Certified, HAR risk, no return forecast"
+2019,2018,learned,0,0,0.11386235803365707,"Certified, HAR risk, no return forecast"
+2019,2018,learned,0,1,0.09183108061552048,"Certified, HAR risk, no return forecast"
+2019,2018,learned,0,2,0.08762188255786896,"Certified, HAR risk, no return forecast"
+2019,2018,learned,0,3,0.10500186681747437,"Certified, HAR risk, no return forecast"
+2019,2018,learned,0,4,0.1125321015715599,"Certified, HAR risk, no return forecast"
+2019,2018,learned,0,5,0.11810094118118286,"Certified, HAR risk, no return forecast"
+2019,2018,learned,0,6,0.11163154989480972,"Certified, HAR risk, no return forecast"
+2019,2018,learned,0,7,0.11805195361375809,"Certified, HAR risk, no return forecast"
+2019,2018,learned,0,8,0.11270767450332642,"Certified, HAR risk, no return forecast"
+2019,2018,learned + risk-miss rule,0,0,0.08282455801963806,"Certified, HAR risk, no return forecast"
+2019,2018,learned + risk-miss rule,0,1,0.06638112664222717,"Certified, HAR risk, no return forecast"
+2019,2018,learned + risk-miss rule,0,2,0.061058394610881805,"Certified, HAR risk, no return forecast"
+2019,2018,learned + risk-miss rule,0,3,0.07637862861156464,"Certified, HAR risk, no return forecast"
+2019,2018,learned + risk-miss rule,0,4,0.08016834408044815,"Certified, HAR risk, no return forecast"
+2019,2018,learned + risk-miss rule,0,5,0.08540835231542587,"Certified, HAR risk, no return forecast"
+2019,2018,learned + risk-miss rule,0,6,0.07924885302782059,"Certified, HAR risk, no return forecast"
+2019,2018,learned + risk-miss rule,0,7,0.0862734392285347,"Certified, HAR risk, no return forecast"
+2019,2018,learned + risk-miss rule,0,8,0.08438897132873535,"Certified, HAR risk, no return forecast"
+2019,2016,learned,0,0,-0.036500170826911926,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2019,2016,learned,0,1,-0.03943610563874245,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2019,2016,learned,0,2,-0.04119749367237091,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2019,2016,learned,0,3,-0.04432898014783859,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2019,2016,learned,0,4,-0.04741751402616501,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2019,2016,learned,0,5,-0.05174601078033447,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2019,2016,learned,0,6,-0.05378345400094986,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2019,2016,learned,0,7,-0.0548471175134182,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2019,2016,learned,0,8,-0.054868750274181366,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2019,2016,learned + risk-miss rule,0,0,-0.033961668610572815,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2019,2016,learned + risk-miss rule,0,1,-0.04034142941236496,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2019,2016,learned + risk-miss rule,0,2,-0.04259606823325157,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2019,2016,learned + risk-miss rule,0,3,-0.0454835444688797,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2019,2016,learned + risk-miss rule,0,4,-0.04857742413878441,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2019,2016,learned + risk-miss rule,0,5,-0.05395073816180229,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2019,2016,learned + risk-miss rule,0,6,-0.05488615855574608,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2019,2016,learned + risk-miss rule,0,7,-0.05452560633420944,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2019,2016,learned + risk-miss rule,0,8,-0.05460822954773903,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2019,2017,learned,0,0,-0.016710465773940086,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2019,2017,learned,0,1,-0.023430535569787025,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2019,2017,learned,0,2,-0.022432606667280197,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2019,2017,learned,0,3,-0.0224415585398674,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2019,2017,learned,0,4,-0.020892353728413582,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2019,2017,learned,0,5,-0.020119521766901016,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2019,2017,learned,0,6,-0.01983197033405304,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2019,2017,learned,0,7,-0.019602593034505844,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2019,2017,learned,0,8,-0.01890752464532852,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2019,2017,learned + risk-miss rule,0,0,-0.010244025848805904,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2019,2017,learned + risk-miss rule,0,1,-0.019718343392014503,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2019,2017,learned + risk-miss rule,0,2,-0.01935085467994213,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2019,2017,learned + risk-miss rule,0,3,-0.020206550136208534,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2019,2017,learned + risk-miss rule,0,4,-0.01919993758201599,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2019,2017,learned + risk-miss rule,0,5,-0.018986370414495468,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2019,2017,learned + risk-miss rule,0,6,-0.018625926226377487,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2019,2017,learned + risk-miss rule,0,7,-0.01809053309261799,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2019,2017,learned + risk-miss rule,0,8,-0.01725001633167267,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2019,2018,learned,0,0,0.13310609757900238,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2019,2018,learned,0,1,0.09363619983196259,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2019,2018,learned,0,2,0.0862240120768547,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2019,2018,learned,0,3,0.09424584358930588,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2019,2018,learned,0,4,0.0933338850736618,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2019,2018,learned,0,5,0.10666052252054214,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2019,2018,learned,0,6,0.11220086365938187,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2019,2018,learned,0,7,0.10915122181177139,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2019,2018,learned,0,8,0.09829560667276382,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2019,2018,learned + risk-miss rule,0,0,0.09124572575092316,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2019,2018,learned + risk-miss rule,0,1,0.061976827681064606,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2019,2018,learned + risk-miss rule,0,2,0.05371908098459244,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2019,2018,learned + risk-miss rule,0,3,0.06328339874744415,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2019,2018,learned + risk-miss rule,0,4,0.06601313501596451,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2019,2018,learned + risk-miss rule,0,5,0.07601436972618103,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2019,2018,learned + risk-miss rule,0,6,0.0761973112821579,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2019,2018,learned + risk-miss rule,0,7,0.07991783320903778,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2019,2018,learned + risk-miss rule,0,8,0.07133173197507858,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2020,2017,learned,0,0,-0.0783604308962822,Certified ranker v2 (ours)
+2020,2017,learned,0,1,-0.07562818378210068,Certified ranker v2 (ours)
+2020,2017,learned,0,2,-0.07439146190881729,Certified ranker v2 (ours)
+2020,2017,learned,0,3,-0.06797633320093155,Certified ranker v2 (ours)
+2020,2017,learned,0,4,-0.06557303667068481,Certified ranker v2 (ours)
+2020,2017,learned,0,5,-0.0651630163192749,Certified ranker v2 (ours)
+2020,2017,learned,0,6,-0.06554975360631943,Certified ranker v2 (ours)
+2020,2017,learned,0,7,-0.06709326803684235,Certified ranker v2 (ours)
+2020,2017,learned,0,8,-0.06743217259645462,Certified ranker v2 (ours)
+2020,2017,learned + risk-miss rule,0,0,-0.07884686440229416,Certified ranker v2 (ours)
+2020,2017,learned + risk-miss rule,0,1,-0.07807771116495132,Certified ranker v2 (ours)
+2020,2017,learned + risk-miss rule,0,2,-0.07630135864019394,Certified ranker v2 (ours)
+2020,2017,learned + risk-miss rule,0,3,-0.07065752893686295,Certified ranker v2 (ours)
+2020,2017,learned + risk-miss rule,0,4,-0.06797623634338379,Certified ranker v2 (ours)
+2020,2017,learned + risk-miss rule,0,5,-0.06703261286020279,Certified ranker v2 (ours)
+2020,2017,learned + risk-miss rule,0,6,-0.06757589429616928,Certified ranker v2 (ours)
+2020,2017,learned + risk-miss rule,0,7,-0.0687166303396225,Certified ranker v2 (ours)
+2020,2017,learned + risk-miss rule,0,8,-0.06946529448032379,Certified ranker v2 (ours)
+2020,2018,learned,0,0,0.11285880953073502,Certified ranker v2 (ours)
+2020,2018,learned,0,1,0.09783872216939926,Certified ranker v2 (ours)
+2020,2018,learned,0,2,0.08209747076034546,Certified ranker v2 (ours)
+2020,2018,learned,0,3,0.10461671650409698,Certified ranker v2 (ours)
+2020,2018,learned,0,4,0.09476950019598007,Certified ranker v2 (ours)
+2020,2018,learned,0,5,0.1057143583893776,Certified ranker v2 (ours)
+2020,2018,learned,0,6,0.10188822448253632,Certified ranker v2 (ours)
+2020,2018,learned,0,7,0.1070401668548584,Certified ranker v2 (ours)
+2020,2018,learned,0,8,0.09410049766302109,Certified ranker v2 (ours)
+2020,2018,learned + risk-miss rule,0,0,0.09634798020124435,Certified ranker v2 (ours)
+2020,2018,learned + risk-miss rule,0,1,0.08491242676973343,Certified ranker v2 (ours)
+2020,2018,learned + risk-miss rule,0,2,0.07138790190219879,Certified ranker v2 (ours)
+2020,2018,learned + risk-miss rule,0,3,0.08678968250751495,Certified ranker v2 (ours)
+2020,2018,learned + risk-miss rule,0,4,0.07620342075824738,Certified ranker v2 (ours)
+2020,2018,learned + risk-miss rule,0,5,0.08374787122011185,Certified ranker v2 (ours)
+2020,2018,learned + risk-miss rule,0,6,0.08113118261098862,Certified ranker v2 (ours)
+2020,2018,learned + risk-miss rule,0,7,0.07958153635263443,Certified ranker v2 (ours)
+2020,2018,learned + risk-miss rule,0,8,0.07474745810031891,Certified ranker v2 (ours)
+2020,2019,learned,0,0,-0.12971022725105286,Certified ranker v2 (ours)
+2020,2019,learned,0,1,-0.12418178468942642,Certified ranker v2 (ours)
+2020,2019,learned,0,2,-0.12011421471834183,Certified ranker v2 (ours)
+2020,2019,learned,0,3,-0.11936696618795395,Certified ranker v2 (ours)
+2020,2019,learned,0,4,-0.11957252770662308,Certified ranker v2 (ours)
+2020,2019,learned,0,5,-0.12334492802619934,Certified ranker v2 (ours)
+2020,2019,learned,0,6,-0.12141332775354385,Certified ranker v2 (ours)
+2020,2019,learned,0,7,-0.11967332661151886,Certified ranker v2 (ours)
+2020,2019,learned,0,8,-0.11832354962825775,Certified ranker v2 (ours)
+2020,2019,learned + risk-miss rule,0,0,-0.1226029321551323,Certified ranker v2 (ours)
+2020,2019,learned + risk-miss rule,0,1,-0.1169450506567955,Certified ranker v2 (ours)
+2020,2019,learned + risk-miss rule,0,2,-0.11240459233522415,Certified ranker v2 (ours)
+2020,2019,learned + risk-miss rule,0,3,-0.1133386418223381,Certified ranker v2 (ours)
+2020,2019,learned + risk-miss rule,0,4,-0.11294141411781311,Certified ranker v2 (ours)
+2020,2019,learned + risk-miss rule,0,5,-0.11374162882566452,Certified ranker v2 (ours)
+2020,2019,learned + risk-miss rule,0,6,-0.11100307106971741,Certified ranker v2 (ours)
+2020,2019,learned + risk-miss rule,0,7,-0.10845205932855606,Certified ranker v2 (ours)
+2020,2019,learned + risk-miss rule,0,8,-0.10634493082761765,Certified ranker v2 (ours)
+2020,2017,learned,0,0,-0.0783604308962822,"Certified, return forecast without the skill gate"
+2020,2017,learned,0,1,-0.07563962042331696,"Certified, return forecast without the skill gate"
+2020,2017,learned,0,2,-0.0743950754404068,"Certified, return forecast without the skill gate"
+2020,2017,learned,0,3,-0.06797590106725693,"Certified, return forecast without the skill gate"
+2020,2017,learned,0,4,-0.06558645516633987,"Certified, return forecast without the skill gate"
+2020,2017,learned,0,5,-0.06517248600721359,"Certified, return forecast without the skill gate"
+2020,2017,learned,0,6,-0.06554747372865677,"Certified, return forecast without the skill gate"
+2020,2017,learned,0,7,-0.06710274517536163,"Certified, return forecast without the skill gate"
+2020,2017,learned,0,8,-0.06743111461400986,"Certified, return forecast without the skill gate"
+2020,2017,learned + risk-miss rule,0,0,-0.07884686440229416,"Certified, return forecast without the skill gate"
+2020,2017,learned + risk-miss rule,0,1,-0.07808846980333328,"Certified, return forecast without the skill gate"
+2020,2017,learned + risk-miss rule,0,2,-0.07630345970392227,"Certified, return forecast without the skill gate"
+2020,2017,learned + risk-miss rule,0,3,-0.07065653800964355,"Certified, return forecast without the skill gate"
+2020,2017,learned + risk-miss rule,0,4,-0.06798813492059708,"Certified, return forecast without the skill gate"
+2020,2017,learned + risk-miss rule,0,5,-0.06703592091798782,"Certified, return forecast without the skill gate"
+2020,2017,learned + risk-miss rule,0,6,-0.06757380068302155,"Certified, return forecast without the skill gate"
+2020,2017,learned + risk-miss rule,0,7,-0.06872475892305374,"Certified, return forecast without the skill gate"
+2020,2017,learned + risk-miss rule,0,8,-0.06946338713169098,"Certified, return forecast without the skill gate"
+2020,2018,learned,0,0,0.11285880953073502,"Certified, return forecast without the skill gate"
+2020,2018,learned,0,1,0.09783023595809937,"Certified, return forecast without the skill gate"
+2020,2018,learned,0,2,0.08207709342241287,"Certified, return forecast without the skill gate"
+2020,2018,learned,0,3,0.10459621995687485,"Certified, return forecast without the skill gate"
+2020,2018,learned,0,4,0.09474319964647293,"Certified, return forecast without the skill gate"
+2020,2018,learned,0,5,0.10572780668735504,"Certified, return forecast without the skill gate"
+2020,2018,learned,0,6,0.10189865529537201,"Certified, return forecast without the skill gate"
+2020,2018,learned,0,7,0.10704388469457626,"Certified, return forecast without the skill gate"
+2020,2018,learned,0,8,0.09409187734127045,"Certified, return forecast without the skill gate"
+2020,2018,learned + risk-miss rule,0,0,0.09634798020124435,"Certified, return forecast without the skill gate"
+2020,2018,learned + risk-miss rule,0,1,0.08489485085010529,"Certified, return forecast without the skill gate"
+2020,2018,learned + risk-miss rule,0,2,0.07137446105480194,"Certified, return forecast without the skill gate"
+2020,2018,learned + risk-miss rule,0,3,0.08677738159894943,"Certified, return forecast without the skill gate"
+2020,2018,learned + risk-miss rule,0,4,0.07620833814144135,"Certified, return forecast without the skill gate"
+2020,2018,learned + risk-miss rule,0,5,0.08377804607152939,"Certified, return forecast without the skill gate"
+2020,2018,learned + risk-miss rule,0,6,0.08114419132471085,"Certified, return forecast without the skill gate"
+2020,2018,learned + risk-miss rule,0,7,0.07958454638719559,"Certified, return forecast without the skill gate"
+2020,2018,learned + risk-miss rule,0,8,0.07474465668201447,"Certified, return forecast without the skill gate"
+2020,2019,learned,0,0,-0.12971022725105286,"Certified, return forecast without the skill gate"
+2020,2019,learned,0,1,-0.12418666481971741,"Certified, return forecast without the skill gate"
+2020,2019,learned,0,2,-0.12011414021253586,"Certified, return forecast without the skill gate"
+2020,2019,learned,0,3,-0.11939657479524612,"Certified, return forecast without the skill gate"
+2020,2019,learned,0,4,-0.11960501968860626,"Certified, return forecast without the skill gate"
+2020,2019,learned,0,5,-0.1233452633023262,"Certified, return forecast without the skill gate"
+2020,2019,learned,0,6,-0.12141340225934982,"Certified, return forecast without the skill gate"
+2020,2019,learned,0,7,-0.11967416107654572,"Certified, return forecast without the skill gate"
+2020,2019,learned,0,8,-0.1183256283402443,"Certified, return forecast without the skill gate"
+2020,2019,learned + risk-miss rule,0,0,-0.1226029321551323,"Certified, return forecast without the skill gate"
+2020,2019,learned + risk-miss rule,0,1,-0.11695023626089096,"Certified, return forecast without the skill gate"
+2020,2019,learned + risk-miss rule,0,2,-0.11240511387586594,"Certified, return forecast without the skill gate"
+2020,2019,learned + risk-miss rule,0,3,-0.11336560547351837,"Certified, return forecast without the skill gate"
+2020,2019,learned + risk-miss rule,0,4,-0.11296737939119339,"Certified, return forecast without the skill gate"
+2020,2019,learned + risk-miss rule,0,5,-0.11374286562204361,"Certified, return forecast without the skill gate"
+2020,2019,learned + risk-miss rule,0,6,-0.11100150644779205,"Certified, return forecast without the skill gate"
+2020,2019,learned + risk-miss rule,0,7,-0.10845306515693665,"Certified, return forecast without the skill gate"
+2020,2019,learned + risk-miss rule,0,8,-0.10634671896696091,"Certified, return forecast without the skill gate"
+2020,2017,learned,0,0,-0.0719878301024437,"Certified, HAR risk, no return forecast"
+2020,2017,learned,0,1,-0.06758157163858414,"Certified, HAR risk, no return forecast"
+2020,2017,learned,0,2,-0.06866199523210526,"Certified, HAR risk, no return forecast"
+2020,2017,learned,0,3,-0.06402270495891571,"Certified, HAR risk, no return forecast"
+2020,2017,learned,0,4,-0.06324607878923416,"Certified, HAR risk, no return forecast"
+2020,2017,learned,0,5,-0.06036978214979172,"Certified, HAR risk, no return forecast"
+2020,2017,learned,0,6,-0.060896795243024826,"Certified, HAR risk, no return forecast"
+2020,2017,learned,0,7,-0.059490304440259933,"Certified, HAR risk, no return forecast"
+2020,2017,learned,0,8,-0.05938611552119255,"Certified, HAR risk, no return forecast"
+2020,2017,learned + risk-miss rule,0,0,-0.07148649543523788,"Certified, HAR risk, no return forecast"
+2020,2017,learned + risk-miss rule,0,1,-0.06877555698156357,"Certified, HAR risk, no return forecast"
+2020,2017,learned + risk-miss rule,0,2,-0.06959927827119827,"Certified, HAR risk, no return forecast"
+2020,2017,learned + risk-miss rule,0,3,-0.06440508365631104,"Certified, HAR risk, no return forecast"
+2020,2017,learned + risk-miss rule,0,4,-0.06230928748846054,"Certified, HAR risk, no return forecast"
+2020,2017,learned + risk-miss rule,0,5,-0.06068551912903786,"Certified, HAR risk, no return forecast"
+2020,2017,learned + risk-miss rule,0,6,-0.06015565246343613,"Certified, HAR risk, no return forecast"
+2020,2017,learned + risk-miss rule,0,7,-0.060567956417798996,"Certified, HAR risk, no return forecast"
+2020,2017,learned + risk-miss rule,0,8,-0.06135812774300575,"Certified, HAR risk, no return forecast"
+2020,2018,learned,0,0,0.11386235803365707,"Certified, HAR risk, no return forecast"
+2020,2018,learned,0,1,0.09183108061552048,"Certified, HAR risk, no return forecast"
+2020,2018,learned,0,2,0.08762188255786896,"Certified, HAR risk, no return forecast"
+2020,2018,learned,0,3,0.10500186681747437,"Certified, HAR risk, no return forecast"
+2020,2018,learned,0,4,0.1125321015715599,"Certified, HAR risk, no return forecast"
+2020,2018,learned,0,5,0.11810094118118286,"Certified, HAR risk, no return forecast"
+2020,2018,learned,0,6,0.11163154989480972,"Certified, HAR risk, no return forecast"
+2020,2018,learned,0,7,0.11805195361375809,"Certified, HAR risk, no return forecast"
+2020,2018,learned,0,8,0.11270767450332642,"Certified, HAR risk, no return forecast"
+2020,2018,learned + risk-miss rule,0,0,0.08282455801963806,"Certified, HAR risk, no return forecast"
+2020,2018,learned + risk-miss rule,0,1,0.06638112664222717,"Certified, HAR risk, no return forecast"
+2020,2018,learned + risk-miss rule,0,2,0.061058394610881805,"Certified, HAR risk, no return forecast"
+2020,2018,learned + risk-miss rule,0,3,0.07637862861156464,"Certified, HAR risk, no return forecast"
+2020,2018,learned + risk-miss rule,0,4,0.08016834408044815,"Certified, HAR risk, no return forecast"
+2020,2018,learned + risk-miss rule,0,5,0.08540835231542587,"Certified, HAR risk, no return forecast"
+2020,2018,learned + risk-miss rule,0,6,0.07924885302782059,"Certified, HAR risk, no return forecast"
+2020,2018,learned + risk-miss rule,0,7,0.0862734392285347,"Certified, HAR risk, no return forecast"
+2020,2018,learned + risk-miss rule,0,8,0.08438897132873535,"Certified, HAR risk, no return forecast"
+2020,2019,learned,0,0,-0.11270445585250854,"Certified, HAR risk, no return forecast"
+2020,2019,learned,0,1,-0.10437416285276413,"Certified, HAR risk, no return forecast"
+2020,2019,learned,0,2,-0.10265567153692245,"Certified, HAR risk, no return forecast"
+2020,2019,learned,0,3,-0.10932812839746475,"Certified, HAR risk, no return forecast"
+2020,2019,learned,0,4,-0.10672719776630402,"Certified, HAR risk, no return forecast"
+2020,2019,learned,0,5,-0.11028821021318436,"Certified, HAR risk, no return forecast"
+2020,2019,learned,0,6,-0.10871850699186325,"Certified, HAR risk, no return forecast"
+2020,2019,learned,0,7,-0.10476816445589066,"Certified, HAR risk, no return forecast"
+2020,2019,learned,0,8,-0.10746072232723236,"Certified, HAR risk, no return forecast"
+2020,2019,learned + risk-miss rule,0,0,-0.10317092388868332,"Certified, HAR risk, no return forecast"
+2020,2019,learned + risk-miss rule,0,1,-0.09615209698677063,"Certified, HAR risk, no return forecast"
+2020,2019,learned + risk-miss rule,0,2,-0.09557291120290756,"Certified, HAR risk, no return forecast"
+2020,2019,learned + risk-miss rule,0,3,-0.10150890052318573,"Certified, HAR risk, no return forecast"
+2020,2019,learned + risk-miss rule,0,4,-0.0971246138215065,"Certified, HAR risk, no return forecast"
+2020,2019,learned + risk-miss rule,0,5,-0.10113124549388885,"Certified, HAR risk, no return forecast"
+2020,2019,learned + risk-miss rule,0,6,-0.0982934981584549,"Certified, HAR risk, no return forecast"
+2020,2019,learned + risk-miss rule,0,7,-0.09649506211280823,"Certified, HAR risk, no return forecast"
+2020,2019,learned + risk-miss rule,0,8,-0.09806273877620697,"Certified, HAR risk, no return forecast"
+2020,2017,learned,0,0,-0.016710465773940086,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2020,2017,learned,0,1,-0.023430535569787025,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2020,2017,learned,0,2,-0.022432606667280197,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2020,2017,learned,0,3,-0.0224415585398674,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2020,2017,learned,0,4,-0.020892353728413582,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2020,2017,learned,0,5,-0.020119521766901016,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2020,2017,learned,0,6,-0.01983197033405304,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2020,2017,learned,0,7,-0.019602593034505844,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2020,2017,learned,0,8,-0.01890752464532852,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2020,2017,learned + risk-miss rule,0,0,-0.010244025848805904,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2020,2017,learned + risk-miss rule,0,1,-0.019718343392014503,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2020,2017,learned + risk-miss rule,0,2,-0.01935085467994213,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2020,2017,learned + risk-miss rule,0,3,-0.020206550136208534,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2020,2017,learned + risk-miss rule,0,4,-0.01919993758201599,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2020,2017,learned + risk-miss rule,0,5,-0.018986370414495468,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2020,2017,learned + risk-miss rule,0,6,-0.018625926226377487,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2020,2017,learned + risk-miss rule,0,7,-0.01809053309261799,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2020,2017,learned + risk-miss rule,0,8,-0.01725001633167267,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2020,2018,learned,0,0,0.13310609757900238,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2020,2018,learned,0,1,0.09363619983196259,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2020,2018,learned,0,2,0.0862240120768547,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2020,2018,learned,0,3,0.09424584358930588,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2020,2018,learned,0,4,0.0933338850736618,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2020,2018,learned,0,5,0.10666052252054214,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2020,2018,learned,0,6,0.11220086365938187,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2020,2018,learned,0,7,0.10915122181177139,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2020,2018,learned,0,8,0.09829560667276382,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2020,2018,learned + risk-miss rule,0,0,0.09124572575092316,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2020,2018,learned + risk-miss rule,0,1,0.061976827681064606,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2020,2018,learned + risk-miss rule,0,2,0.05371908098459244,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2020,2018,learned + risk-miss rule,0,3,0.06328339874744415,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2020,2018,learned + risk-miss rule,0,4,0.06601313501596451,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2020,2018,learned + risk-miss rule,0,5,0.07601436972618103,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2020,2018,learned + risk-miss rule,0,6,0.0761973112821579,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2020,2018,learned + risk-miss rule,0,7,0.07991783320903778,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2020,2018,learned + risk-miss rule,0,8,0.07133173197507858,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2020,2019,learned,0,0,-0.17231464385986328,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2020,2019,learned,0,1,-0.14053000509738922,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2020,2019,learned,0,2,-0.1285659223794937,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2020,2019,learned,0,3,-0.13256216049194336,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2020,2019,learned,0,4,-0.1339387148618698,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2020,2019,learned,0,5,-0.13718901574611664,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2020,2019,learned,0,6,-0.13215342164039612,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2020,2019,learned,0,7,-0.1279125213623047,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2020,2019,learned,0,8,-0.12880490720272064,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2020,2019,learned + risk-miss rule,0,0,-0.15940243005752563,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2020,2019,learned + risk-miss rule,0,1,-0.1323860138654709,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2020,2019,learned + risk-miss rule,0,2,-0.12459288537502289,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2020,2019,learned + risk-miss rule,0,3,-0.12876197695732117,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2020,2019,learned + risk-miss rule,0,4,-0.12917500734329224,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2020,2019,learned + risk-miss rule,0,5,-0.1302434355020523,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2020,2019,learned + risk-miss rule,0,6,-0.12947304546833038,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2020,2019,learned + risk-miss rule,0,7,-0.12289030104875565,"Certified, v1 inputs (price only, Ledoit-Wolf)"
+2020,2019,learned + risk-miss rule,0,8,-0.12234792858362198,"Certified, v1 inputs (price only, Ledoit-Wolf)"

@@ -20,7 +20,7 @@ it is compared with, and how to run the code.
 |---|---|---|
 | FinBERT | `ProsusAI/finbert`, pretrained and frozen. Scores each headline as positive minus negative. | about 110 million, not trained by us |
 | Risk forecaster | 2-layer GRU (64 units) over 60 days of returns, range, volume and news; a 32-unit layer on 17 weekly features; linear output. Predicts next week's volatility. Loss: QLIKE. | about 40,000 |
-| Return forecaster | The same network with two outputs: the stock's rank over 1 week and over 4 weeks, with market and industry moves removed. Loss: rank correlation. | about 40,000 |
+| Return forecaster | The same network with two outputs: the stock's return over 1 week and over 4 weeks, with market and industry moves removed and scaled by volatility. Loss: minus the correlation (Pearson) between forecast and target within each week. | about 40,000 |
 | Skill gate | No network. A running test on the return forecast's weekly rank correlation; the forecast is used only while the test shows it has skill. | 0 |
 | Policy, structure | A cost-aware Markowitz mix built with the risk forecast, shared by all investors. A fixed rule sets each investor's share invested, falling with caution. No-trade bands. A controller caps exposure after losses. | 0 |
 | Policy, trained ("certified ranker") | The same structure with learned adjustments: a linear score over 18 stock features shifts the mix, and two small networks (8 -> 32 -> outputs, ReLU) adjust the share invested and the band. | 760 |
@@ -64,10 +64,10 @@ on the test years.
 | GRU return forecaster on industry-neutral returns, 1 and 4 weeks | Rank correlation +0.020; still does not pay after costs | Reported |
 | Skill gate on the return forecast | Mixed: it cut Markowitz's loss from the forecast in two runs and added to it in one; no effect on our policy | As a safeguard |
 | Training the policy against leaving it untrained | Development: untrained is higher (+1.9 against +1.3, and +2.9 against +1.8). Test: trained is higher (-4.5 against -6.1, and -4.4 against -8.4) | Both reported; untrained was pre-registered as primary |
-| FinBERT news and earnings as inputs | Improve the risk forecast in 8 of 9 years. In the portfolios: no effect in development; on the test, earnings +0.9, news none | Reported both ways |
+| FinBERT news and earnings as inputs | Improve the risk forecast in 11 of 12 years. As policy inputs: no effect in development; on the test, earnings +0.9, news none. Removed from the forecasts too (post-hoc, 500 stocks): no difference in development, 1 to 3 %/yr worse on the test, not tested for significance | Reported both ways |
 | 25 bp trading cost beyond the 500 most traded stocks | The lead on 1000 stocks is unchanged | Reported |
 
-Not tested: other forecaster sizes, LSTM or CNN forecasters on the panel, fine-tuning FinBERT, monthly
+Not tested: other forecaster sizes in stage 2, fine-tuning FinBERT, the text of earnings calls, monthly
 rebalancing.
 
 ## Results
@@ -76,7 +76,7 @@ CE is the risk-adjusted return per investor in % per year, averaged over seven i
 Development is 2015-01 to 2020-06. The test is 2021-01 to 2023-12, run once after the comparison was fixed in
 `experiments/PREREGISTERED.md`.
 
-| Strategy | Development, 500 | Development, 1000 | Test, 500 | Test, 1000 | Consistency violations |
+| Strategy | Development, 500 | Development, 1000 | Test, 500 | Test, 1000 | Consistency violations, per stock |
 |---|---|---|---|---|---|
 | All cash | +1.1 | +1.1 | +2.2 | +2.2 | |
 | Ours, structure only | +1.9 | +2.9 | -6.1 | -8.4 | 0% |
@@ -85,7 +85,9 @@ Development is 2015-01 to 2020-06. The test is 2021-01 to 2023-12, run once afte
 | DeepPPP + cash | -6.5 | -4.5 | -2.3 | -1.1 | 95-98% |
 | DeepPPP as published | -14.0 | -14.8 | -15.4 | -12.3 | 98-100% |
 
-- **The guarantee holds on the test years:** 0% consistency violations, against 85-100% for the others.
+- **The guarantee holds on the test years:** 0% consistency violations. The others break it stock by stock in
+  85-100% of cases, and in portfolio risk in 0-13% (both measures are in `final_report.md`, sections 8.4 and 9.4).
+- **News and earnings** improve the risk forecast. Their effect on the portfolios is not established.
 - **Pre-registered comparison** (structure only minus Markowitz + deep risk, test, 500 stocks): +1.1, with a
   95% interval of -0.8 to +3.1. Positive and not significant, as predicted. On 1000 stocks: -0.7 (-3.9 to +3.2).
 - **The trained policy** is above every Markowitz version in all four runs. On the test its lead over
