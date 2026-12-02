@@ -5,6 +5,8 @@ results/
 experiments/**/checkpoints/
 experiments/**/fitted.joblib
 experiments/**/*.log
+# per-week backtest rows are large; every reported table is in the other result files
+experiments/**/weekly.csv.gz
 experiments/quick_run/
 experiments/synthetic_run/
 *.pkl
