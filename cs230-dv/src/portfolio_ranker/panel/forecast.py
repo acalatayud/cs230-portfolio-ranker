@@ -13,8 +13,15 @@ Model (pooled over stocks and weeks; capacity lives here, where there are ~350k-
             features, then a linear head. About 40k parameters.
   risk      target RV = sum of squared daily log returns until the next decision, scaled to 5 days; loss QLIKE
             log s2 + RV / s2 (minimized at s2 = E[RV]); output weekly volatility sqrt(s2)
-  return    target = log return until the next decision minus the universe mean (clipped +-0.3); loss minus the
-            mean within-week Pearson correlation (batches of whole weeks), so only the ranking is learned
+  return    two targets, one head each: the residual return until the next decision (about 1 week) and over the
+            next 20 trading days (4 weeks). Residual = log return minus beta x SPY's, divided by the stock's
+            60-day volatility, minus the mean of its industry (2-digit SIC, industries with 5+ stocks; else the
+            universe mean), z-scored and clipped to +-4. Most of a raw weekly return is market and industry
+            noise that no stock ranking can use; the 4-week label is less noisy and changes slowly, which
+            lowers turnover. Loss: minus the mean within-week Pearson correlation, averaged over the two heads.
+            A label is used only if its window ends by the first decision of the next block (fit -> early
+            stopping year -> forecast year), so no 4-week label reaches into the year being forecast.
+            Forecast = average of the two heads' cross-sectional z-scores.
 
 The HAR model (ridge of log RV on log 5/20/60-day realized variance and market variance), refit the same way, is
 the classical reference. Diagnostics per year: QLIKE and volatility rank IC (deep / HAR / trailing 20-day vol),
@@ -38,11 +45,12 @@ from sklearn.linear_model import Ridge
 from torch import nn
 
 from .data import H, Panel, load_panel, synthetic_panel
-from .features import load_earnings, load_news, stock_columns, week_features
+from .features import load_earnings, load_industry, load_news, stock_columns, week_features
 
 log = logging.getLogger(__name__)
 WINDOW = 60
 FIRST_YEAR = 2012
+LONG = 20                # trading days of the second return target
 
 
 # ---------------------------------------------------------------- targets
@@ -55,6 +63,39 @@ def targets(P: Panel, w: int):
     rv = (lr ** 2).sum(0) * H / n
     ret = lr.sum(0)
     return rv.astype(np.float32), np.clip(ret - ret.mean(), -0.3, 0.3).astype(np.float32)
+
+
+def _neutralize(y: np.ndarray, groups: np.ndarray | None, min_size: int = 5) -> np.ndarray:
+    """y minus its industry mean (industries with at least min_size stocks; the others: the universe mean)."""
+    out = y - y.mean()
+    if groups is None:
+        return out
+    for g in np.unique(groups[groups >= 0]):
+        m = groups == g
+        if m.sum() >= min_size:
+            out[m] = y[m] - y[m].mean()
+    return out
+
+
+def return_targets(P: Panel, w: int):
+    """(2, N) residual-return targets of week w (holding period; next LONG days) and (2,) the day index where each
+    label's window ends (-1: the window runs past the panel, target NaN)."""
+    t, idx = int(P.dec_idx[w]), P.univ[w]
+    r60, spy60 = P.ret[t - 59:t + 1][:, idx], P.spy_ret[t - 59:t + 1]
+    beta = ((r60 - r60.mean(0)) * (spy60 - spy60.mean())[:, None]).mean(0) / (spy60.var() + 1e-12)
+    vol = np.maximum(r60.std(0), 1e-3)
+    sic = P.extra.get("sic2")
+    groups = None if sic is None else sic[idx]
+    out, ends = np.full((2, len(idx)), np.nan, np.float32), np.full(2, -1, np.int64)
+    for k, n in enumerate((P.hold_len(w), LONG)):
+        if n < 1 or t + n > len(P.days) - 1:
+            continue
+        lr = np.log1p(np.clip(P.ret[t + 1:t + 1 + n][:, idx], -0.95, None)).sum(0)
+        spy = np.log1p(P.spy_ret[t + 1:t + 1 + n]).sum()
+        y = _neutralize((lr - beta * spy) / (vol * np.sqrt(n)), groups)
+        out[k] = np.clip(y / (y.std() + 1e-8), -4, 4)
+        ends[k] = t + n
+    return out, ends
 
 
 # ---------------------------------------------------------------- HAR
@@ -95,16 +136,18 @@ def trailing_vol(P: Panel, w: int) -> np.ndarray:
 # ---------------------------------------------------------------- deep model
 
 class Forecaster(nn.Module):
-    def __init__(self, n_seq: int, n_static: int, d: int = 64, dropout: float = 0.1):
+    def __init__(self, n_seq: int, n_static: int, d: int = 64, dropout: float = 0.1, n_out: int = 1):
         super().__init__()
-        self.init_kwargs = dict(n_seq=n_seq, n_static=n_static, d=d, dropout=dropout)
+        self.init_kwargs = dict(n_seq=n_seq, n_static=n_static, d=d, dropout=dropout, n_out=n_out)
         self.gru = nn.GRU(n_seq, d, num_layers=2, batch_first=True, dropout=dropout)
         self.static = nn.Sequential(nn.Linear(n_static, 32), nn.ReLU(), nn.Dropout(dropout))
-        self.head = nn.Linear(d + 32, 1)
+        self.head = nn.Linear(d + 32, n_out)
 
     def forward(self, seq, static):
+        """(B,) for one output, (B, n_out) otherwise."""
         _, h = self.gru(seq)
-        return self.head(torch.cat([h[-1], self.static(static)], -1)).squeeze(-1)
+        out = self.head(torch.cat([h[-1], self.static(static)], -1))
+        return out.squeeze(-1) if out.shape[-1] == 1 else out
 
 
 class WeekTensors:
@@ -128,16 +171,18 @@ class WeekTensors:
                       P.extra["news_has"][:, self.cols]]
         self.daily = torch.from_numpy(np.stack(feats, -1).astype(np.float32))          # (D, T', F)
         self.n_seq = self.daily.shape[-1]
-        self.static, self.rv, self.ret = [], [], []
+        self.static, self.rv, self.ret, ends = [], [], [], []
         for w in range(P.n_weeks):
             z, _ = week_features(P, w, use_news, use_earnings)
-            rv, ret = targets(P, w)
+            y, e = return_targets(P, w)
             self.static.append(z)
-            self.rv.append(rv)
-            self.ret.append(ret)
+            self.rv.append(targets(P, w)[0])
+            self.ret.append(np.nan_to_num(y, nan=0.0))
+            ends.append(e)
         self.static = torch.from_numpy(np.stack(self.static))
         self.rv = torch.from_numpy(np.stack(self.rv))
-        self.ret = torch.from_numpy(np.stack(self.ret))
+        self.ret = torch.from_numpy(np.stack(self.ret))                               # (W, 2, N)
+        self.ret_end = np.stack(ends)                                                 # (W, 2) day index or -1
         self.mean = torch.zeros(self.n_seq)
         self.std = torch.ones(self.n_seq)
 
@@ -163,35 +208,50 @@ class WeekTensors:
         static = torch.cat([self.static[w] for w in weeks]).to(self.device)
         return seq, static, self.rv[weeks].to(self.device), self.ret[weeks].to(self.device)
 
+    def label_ok(self, weeks, limit_day: int) -> torch.Tensor:
+        """(len(weeks), 2) 1 where the return label's window ends by limit_day (and inside the panel)."""
+        e = self.ret_end[np.asarray(weeks)]
+        return torch.from_numpy(((e >= 0) & (e <= limit_day)).astype(np.float32)).to(self.device)
+
 
 def qlike(log_s2, rv):
     return (log_s2 + rv / torch.exp(log_s2)).mean()
 
 
-def neg_ic(pred, y, n_weeks):
-    p, t = pred.view(n_weeks, -1), y.view(n_weeks, -1)
-    p, t = p - p.mean(1, keepdim=True), t - t.mean(1, keepdim=True)
-    return -((p * t).sum(1) / (p.norm(dim=1) * t.norm(dim=1) + 1e-8)).mean()
+def neg_ic(pred, y, ok):
+    """Minus the mean within-week Pearson correlation. pred, y: (weeks, N); ok: (weeks,) 1 for usable weeks."""
+    p, t = pred - pred.mean(1, keepdim=True), y - y.mean(1, keepdim=True)
+    ic = (p * t).sum(1) / (p.norm(dim=1) * t.norm(dim=1) + 1e-8)
+    return -(ic * ok).sum() / ok.sum().clamp(min=1)
 
 
 def train_one(data: WeekTensors, fit, dev, target: str, seed: int, max_epochs: int = 30, patience: int = 4,
-              weeks_per_batch: int = 4, lr: float = 1e-3):
+              weeks_per_batch: int = 4, lr: float = 1e-3, fit_limit: int | None = None,
+              dev_limit: int | None = None):
+    """fit_limit / dev_limit: last day index a return label of the fit / dev weeks may reach (default: the first
+    dev decision day / no limit beyond the panel)."""
     torch.manual_seed(seed)
     rng = np.random.default_rng(seed)
-    model = Forecaster(data.n_seq, data.static.shape[-1]).to(data.device)
+    fit_limit = int(data.P.dec_idx[dev[0]]) if fit_limit is None else fit_limit
+    dev_limit = len(data.P.days) - 1 if dev_limit is None else dev_limit
+    model = Forecaster(data.n_seq, data.static.shape[-1], n_out=1 if target == "risk" else 2).to(data.device)
     if target == "risk":                                   # start at the average weekly variance
         nn.init.constant_(model.head.bias, float(np.log(data.rv[fit].mean().item() + 1e-8)))
     opt = torch.optim.AdamW(model.parameters(), lr=lr, weight_decay=1e-4)
 
-    def loss_of(weeks):
+    def loss_of(weeks, limit):
         seq, static, rv, ret = data.batch(weeks)
         out = model(seq, static)
-        return qlike(out, rv.reshape(-1)) if target == "risk" else neg_ic(out, ret.reshape(-1), len(weeks))
+        if target == "risk":
+            return qlike(out, rv.reshape(-1))
+        ok = data.label_ok(weeks, limit)
+        out = out.view(len(weeks), -1, 2)
+        return 0.5 * (neg_ic(out[..., 0], ret[:, 0], ok[:, 0]) + neg_ic(out[..., 1], ret[:, 1], ok[:, 1]))
 
     @torch.no_grad()
     def dev_loss():
         model.eval()
-        return float(np.mean([loss_of(dev[i:i + weeks_per_batch]).item()
+        return float(np.mean([loss_of(dev[i:i + weeks_per_batch], dev_limit).item()
                               for i in range(0, len(dev), weeks_per_batch)]))
 
     best, best_state, bad, epochs_run = dev_loss(), {k: v.clone() for k, v in model.state_dict().items()}, 0, 0
@@ -200,7 +260,7 @@ def train_one(data: WeekTensors, fit, dev, target: str, seed: int, max_epochs: i
         model.train()
         order = rng.permutation(fit)
         for i in range(0, len(order), weeks_per_batch):
-            loss = loss_of(order[i:i + weeks_per_batch])
+            loss = loss_of(order[i:i + weeks_per_batch], fit_limit)
             opt.zero_grad()
             loss.backward()
             nn.utils.clip_grad_norm_(model.parameters(), 1.0)
@@ -218,7 +278,14 @@ def train_one(data: WeekTensors, fit, dev, target: str, seed: int, max_epochs: i
 
 @torch.no_grad()
 def predict(model, data: WeekTensors, weeks) -> list[np.ndarray]:
-    return [model(*data.batch([w])[:2]).float().cpu().numpy() for w in weeks]
+    """Per week (N,): the log variance, or for the return model the mean of its heads' cross-sectional z-scores."""
+    outs = []
+    for w in weeks:
+        o = model(*data.batch([w])[:2]).float().cpu().numpy()
+        if o.ndim == 2:
+            o = ((o - o.mean(0)) / (o.std(0) + 1e-8)).mean(1)
+        outs.append(o)
+    return outs
 
 
 def run_annual(P: Panel, use_news: bool, use_earnings: bool, seeds: int, device, first_year: int = FIRST_YEAR,
@@ -240,7 +307,8 @@ def run_annual(P: Panel, use_news: bool, use_earnings: bool, seeds: int, device,
         for target, store in (("risk", sigma), ("return", alpha)):
             outs = []
             for s in range(seeds):
-                model, best, epochs = train_one(data, fit, dev, target, seed=s, max_epochs=max_epochs)
+                model, best, epochs = train_one(data, fit, dev, target, seed=s, max_epochs=max_epochs,
+                                                fit_limit=int(P.dec_idx[dev[0]]), dev_limit=int(P.dec_idx[pred[0]]))
                 outs.append(predict(model, data, pred))
                 diag.append(dict(year=y, target=target, seed=s, epochs=epochs, dev_loss=best,
                                  train_weeks=len(fit), dev_weeks=len(dev)))
@@ -270,7 +338,10 @@ def evaluate(P: Panel, sigma: np.ndarray, alpha: np.ndarray | None, har: np.ndar
             row[f"qlike_{name}"] = float(np.mean(np.log(s2) + rv / s2))
             row[f"vol_ic_{name}"] = float(spearmanr(s, np.sqrt(rv)).statistic)
         if alpha is not None and np.isfinite(alpha[w, idx]).all():
-            row["return_ic"] = float(spearmanr(alpha[w, idx], ret).statistic)
+            row["return_ic"] = float(spearmanr(alpha[w, idx], ret).statistic)       # against the raw return
+            resid = return_targets(P, w)[0][0]
+            if np.isfinite(resid).all():
+                row["residual_ic"] = float(spearmanr(alpha[w, idx], resid).statistic)
         rows.append(row)
     df = pd.DataFrame(rows)
     g = df.groupby("year").mean(numeric_only=True).drop(columns="week")
@@ -290,6 +361,8 @@ def main(argv=None) -> None:
     ap.add_argument("--panel", type=Path, default=Path("../data/processed/panel/panel_1000.npz"))
     ap.add_argument("--news", type=Path, default=None, help="news.npz (FinBERT features); omit for price only")
     ap.add_argument("--earnings", type=Path, default=None, help="directory with announcements.csv / sue.csv")
+    ap.add_argument("--industry", type=Path, default=None,
+                    help="industry.csv for the return targets (default: the one in --earnings, if given)")
     ap.add_argument("--out", type=Path, default=Path("../data/processed/forecasts"))
     ap.add_argument("--tag", default=None, help="file name tag (default: from the inputs used)")
     ap.add_argument("--seeds", type=int, default=3)
@@ -303,12 +376,20 @@ def main(argv=None) -> None:
     ap.add_argument("--synthetic", action="store_true", help="fake panel, to check the code runs")
     a = ap.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(message)s")
-    device = a.device if a.device != "auto" else ("cuda" if torch.cuda.is_available() else "cpu")
+    device = a.device if a.device != "auto" else (
+        "cuda" if torch.cuda.is_available() else "mps" if torch.backends.mps.is_available() else "cpu")
     P = synthetic_panel() if a.synthetic else load_panel(a.panel)
     if a.news:
         load_news(P, a.news)
     if a.earnings:
         load_earnings(P, a.earnings)
+    industry = a.industry or (a.earnings / "industry.csv" if a.earnings else None)
+    if industry is not None and industry.exists():
+        share = load_industry(P, industry)
+        log.info("[forecast] industry codes for %.0f%% of the universe: return targets are industry-neutral",
+                 100 * share)
+    else:
+        log.warning("[forecast] no industry codes (--industry): return targets are market-neutral only")
     a.out.mkdir(parents=True, exist_ok=True)
     har = har_forecasts(P, a.first_year)
     save(a.out / "har.npz", P, sigma=har)

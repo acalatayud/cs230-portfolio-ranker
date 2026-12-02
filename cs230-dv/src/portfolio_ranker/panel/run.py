@@ -6,10 +6,11 @@ path run continuously across years, as a deployed system would (retrained every 
   test         2021-01 .. 2023-11, once, after freezing everything (--test; refuses to overwrite)
 
 Strategies (each investor: gamma = 3, 9, 18, 35, unseen 5 and 26, loss-averse 9 with kappa = 0.1):
-  cash; SPY + cash; Markowitz (cost-aware) with Ledoit-Wolf / HAR / deep risk, and + deep returns (the strongest
-  baseline: the same forecasts our ranker reads); DeepPPP as published and + cash, trained per investor on the same
-  features; the certified ranker v2 (ours) and its ablations (untrained structure, without news, without earnings,
-  HAR instead of deep risk, v1 inputs).
+  cash; SPY + cash; Markowitz (cost-aware) with Ledoit-Wolf / HAR / deep risk (the reference: the strongest
+  baseline on the development previews), + deep returns scaled by last year's IC, and + deep returns behind the
+  skill gate (panel/skill.py); DeepPPP as published and + cash, trained per investor on the same features; the
+  certified ranker v2 (ours, return forecast behind the skill gate) and its ablations (untrained structure,
+  without the skill gate, without news, without earnings, HAR instead of deep risk, v1 inputs).
 
   python -m portfolio_ranker.panel.run OUT_DIR --panel ../data/processed/panel/panel_1000.npz --top-n 500 \\
       --news ../data/processed/panel/news.npz --earnings ../data/processed/earnings \\
@@ -36,6 +37,7 @@ from .baselines import YearStats, covariance, markowitz_policy, spy_cash_weights
 from .data import Panel, load_panel, synthetic_panel
 from .features import load_earnings, load_forecasts, load_news
 from .forecast import har_forecasts
+from .skill import SkillGate
 from .policy import (
     FamilyState,
     Inputs,
@@ -94,23 +96,46 @@ _SHARED: dict = {}                       # panel and settings for the worker pro
 
 
 def _markowitz_job(job):
-    name, sk, ak, gi = job
+    name, sk, ak, gated, gi = job
     P, stats, costs, weeks = (_SHARED[k] for k in ("P", "stats", "costs", "weeks"))
     g = EVAL_GOALS[gi]
     rec: dict = {}
-    df = backtest(P, weeks, markowitz_policy(P, stats, g.risk_aversion, COST, sk, ak), g, name, costs, record=rec)
+    gate = _SHARED.get("gate") if gated else None
+    df = backtest(P, weeks, markowitz_policy(P, stats, g.risk_aversion, COST, sk, ak, gate), g, name, costs,
+                  record=rec)
     return name, g.name, df, rec
 
 
-def markowitz_backtests(P, stats, costs, weeks, variants: dict, workers: int):
-    """Every Markowitz variant x investor, in parallel worker processes where fork is available."""
+def _init_worker(shared: dict) -> None:
+    torch.set_num_threads(1)
+    _SHARED.update(shared)
+
+
+def markowitz_backtests(P, stats, costs, weeks, variants: dict, workers: int, gate=None):
+    """Every Markowitz variant x investor, in parallel worker processes.
+
+    Linux: fork (the panel is shared without copying). macOS and Windows: spawn, because forking after PyTorch has
+    started its threads deadlocks there. Spawned workers get a copy of the panel without the daily news and
+    earnings arrays, which the Markowitz baselines never read (only the weekly *_sigma / *_alpha forecasts)."""
+    import copy
     import multiprocessing as mp
-    _SHARED.update(P=P, stats=stats, costs=costs, weeks=weeks)
-    jobs = [(name, sk, ak, gi) for name, (sk, ak) in variants.items() for gi in range(len(EVAL_GOALS))]
-    if workers > 1 and "fork" in mp.get_all_start_methods():
+    import sys
+    from dataclasses import replace as dc_replace
+    jobs = [(name, sk, ak, gated, gi) for name, (sk, ak, gated) in variants.items()
+            for gi in range(len(EVAL_GOALS))]
+    if workers <= 1:
+        _SHARED.update(P=P, stats=stats, costs=costs, weeks=weeks, gate=gate)
+        return [_markowitz_job(j) for j in jobs]
+    if sys.platform.startswith("linux"):
+        _SHARED.update(P=P, stats=stats, costs=costs, weeks=weeks, gate=gate)
         with mp.get_context("fork").Pool(workers) as pool:
             return pool.map(_markowitz_job, jobs, chunksize=1)
-    return [_markowitz_job(j) for j in jobs]
+    slim = dc_replace(P, extra={k: v for k, v in P.extra.items() if k.endswith(("_sigma", "_alpha"))})
+    slim_stats = copy.copy(stats)
+    slim_stats.P = slim
+    shared = dict(P=slim, stats=slim_stats, costs=costs, weeks=weeks, gate=gate)
+    with mp.get_context("spawn").Pool(workers, initializer=_init_worker, initargs=(shared,)) as pool:
+        return pool.map(_markowitz_job, jobs, chunksize=1)
 
 
 def git_commit() -> str:
@@ -141,7 +166,7 @@ def main(argv=None) -> None:
                     help="cost beyond the 500 most traded stocks (robustness check, e.g. 0.0025)")
     ap.add_argument("--device", default="cpu")
     ap.add_argument("--threads", type=int, default=8, help="torch CPU threads")
-    ap.add_argument("--workers", type=int, default=1, help="processes for the Markowitz backtests (Linux / WSL)")
+    ap.add_argument("--workers", type=int, default=1, help="processes for the Markowitz backtests")
     ap.add_argument("--published-seeds", type=int, default=3)
     ap.add_argument("--synthetic", action="store_true", help="fake panel: checks the code runs (never report)")
     a = ap.parse_args(argv)
@@ -168,6 +193,7 @@ def main(argv=None) -> None:
     if deep:
         load_forecasts(P, a.forecasts, "deep")
     stats = YearStats(P)
+    gate = SkillGate(P, "deep_alpha") if deep else None
     log.info("panel: %d stocks a week, %d weeks; news %s, earnings %s, deep forecasts %s", P.n_stocks, P.n_weeks,
              bool(a.news), bool(a.earnings), deep)
 
@@ -179,6 +205,8 @@ def main(argv=None) -> None:
     variants = {OURS: (full, True)}
     if a.ablations:
         variants["Certified, untrained (structure only)"] = (full, False)
+        if deep:
+            variants["Certified, return forecast without the skill gate"] = (replace(full, gate=False), True)
         if a.news:
             variants["Certified, without news"] = (replace(full, use_news=False), True)
         if a.earnings:
@@ -203,7 +231,8 @@ def main(argv=None) -> None:
             t0 = time.time()
             bases[inp.sigma_key] = base_path(P, arr_weeks, stats, inp.sigma_key, inp.rank)
             log.info("base path (%s risk) built in %.0fs", inp.sigma_key or "Ledoit-Wolf", time.time() - t0)
-        arrays[name] = build_arrays(P, arr_weeks, stats, inp, device=a.device, base=bases[inp.sigma_key])
+        arrays[name] = build_arrays(P, arr_weeks, stats, inp, device=a.device, base=bases[inp.sigma_key],
+                                    gate=gate)
     log.info("stock features: %s", {n: int(T["z"].shape[2]) for n, T in arrays.items()})
 
     # ---- certified ranker and ablations, year by year
@@ -247,14 +276,17 @@ def main(argv=None) -> None:
     # ---- backtests on the same weeks for every strategy and investor
     costs = cost_vector(P, COST, a.illiquid_cost)
     frames, records = [], {}
-    markowitz = {"Markowitz, Ledoit-Wolf (milestone plug-in)": (None, None),
-                 "Markowitz + HAR risk": ("har_sigma", None)}
+    markowitz = {"Markowitz, Ledoit-Wolf (milestone plug-in)": (None, None, False),
+                 "Markowitz + HAR risk": ("har_sigma", None, False)}
     if deep:
-        markowitz["Markowitz + deep risk"] = ("deep_sigma", None)
-        markowitz["Markowitz + deep risk + deep returns"] = ("deep_sigma", "deep_alpha")
-    reference = "Markowitz + deep risk + deep returns" if deep else "Markowitz + HAR risk"
+        markowitz["Markowitz + deep risk"] = ("deep_sigma", None, False)
+        markowitz["Markowitz + deep risk + deep returns"] = ("deep_sigma", "deep_alpha", False)
+        markowitz["Markowitz + deep risk + gated deep returns"] = ("deep_sigma", "deep_alpha", True)
+    # The primary opponent: on the 2015-2020 previews (1 seed, 500 and 1000 stocks) adding the deep return
+    # forecast made Markowitz worse (turnover), so the stronger "deep risk" version is the one to beat.
+    reference = "Markowitz + deep risk" if deep else "Markowitz + HAR risk"
     t0 = time.time()
-    mk = markowitz_backtests(P, stats, costs, all_eval, markowitz, a.workers)
+    mk = markowitz_backtests(P, stats, costs, all_eval, markowitz, a.workers, gate)
     log.info("Markowitz backtests: %d runs in %.0fs", len(mk), time.time() - t0)
     for g in EVAL_GOALS:
         frames.append(backtest(P, all_eval, lambda w, h, goal: np.zeros(P.n_stocks), g, "All cash", costs))
@@ -333,6 +365,15 @@ def main(argv=None) -> None:
     lines += ["", "Consistency violations (share of ordered investor pairs x weeks):", ""]
     lines += [f"- {r.strategy}: stock {100 * r.stock:.1f}%, variance {100 * r.variance:.1f}%"
               for r in cons.itertuples()]
+    if gate is not None:
+        g_tab = gate.table()
+        g_tab = g_tab[g_tab["date"] <= P.date(int(all_eval.max()))]          # nothing past the evaluated weeks
+        g_tab.to_csv(a.out / "skill_gate.csv", index=False)
+        ev = g_tab[g_tab["date"] >= P.date(int(all_eval.min()))]
+        by_year = ev.groupby(ev["date"].dt.year)["open"].mean()
+        lines += ["", f"Skill gate on the return forecast (open when the test rejects 'no skill' at "
+                      f"{gate.level:.0%}): share of weeks open by year: "
+                  + ", ".join(f"{y} {100 * v:.0f}%" for y, v in by_year.items())]
     (a.out / "summary.md").write_text("\n".join(lines) + "\n")
     manifest = dict(args={k: str(v) for k, v in vars(a).items()}, config=asdict(cfg), git_commit=git_commit(),
                     reference=reference, years=years, weeks=len(all_eval), stocks=P.n_stocks,

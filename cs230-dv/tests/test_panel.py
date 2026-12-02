@@ -186,6 +186,103 @@ def test_certified_policy_on_the_panel_keeps_investors_ordered(panel):
     assert rates["any"] == 0.0
 
 
+# ---------------------------------------------------------------- skill gate (C3) and return targets
+
+def test_skill_gate_rarely_opens_for_a_forecast_without_skill():
+    """C3: under no skill (conditional mean IC <= 0) the gate opens on at most `level` of the paths, ever."""
+    from portfolio_ranker.panel.skill import LEVEL, log_wealth
+    rng = np.random.default_rng(0)
+    paths, weeks = 2000, 600
+    for drift in (0.0, -0.01):
+        x = np.clip(rng.normal(drift, 0.1, (paths, weeks)), -1, 1)
+        opened = np.mean([log_wealth(row).max() >= np.log(1 / LEVEL) for row in x])
+        assert opened <= LEVEL, f"drift {drift}: opened on {opened:.1%} of paths"
+    # dependent weeks with volatility that reacts to the past: still no skill
+    x = np.zeros((paths, weeks))
+    for t in range(1, weeks):
+        x[:, t] = np.clip(rng.normal(0, 0.05 + 0.5 * np.abs(x[:, t - 1])), -1, 1)
+    assert np.mean([log_wealth(row).max() >= np.log(1 / LEVEL) for row in x]) <= LEVEL
+
+
+def test_skill_gate_opens_for_a_skilled_forecast_and_uses_finished_weeks_only(panel):
+    from portfolio_ranker.panel.skill import SkillGate, log_wealth
+    assert log_wealth(np.full(10, np.nan)).max() == 0.0                      # no forecast: no bet
+    P = copy.deepcopy(panel)
+    rng = np.random.default_rng(0)
+    a = np.full((P.n_weeks, len(P.tickers)), np.nan, np.float32)
+    for w in range(100, P.n_weeks - 1):                                      # forecasts start at week 100
+        r, _ = P.fwd(w)
+        a[w, P.univ[w]] = r.sum(0) + rng.normal(0, 0.03, P.n_stocks)         # noisy view of next week's return
+    P.extra["x_alpha"] = a
+    g = SkillGate(P, "x_alpha")
+    assert not g.open[:101].any() and g.weight(100) == 0.0                   # nothing realized yet
+    assert g.open[-1] and 0 < g.weight(P.n_weeks - 1) <= 0.10
+    w_cut = 250
+    Q = copy.deepcopy(P)
+    Q.ret[P.dec_idx[w_cut] + 1:] *= -3.0                                     # the future turns against the forecast
+    h = SkillGate(Q, "x_alpha")
+    np.testing.assert_array_equal(h.open[:w_cut + 1], g.open[:w_cut + 1])
+    np.testing.assert_allclose(h.ic[:w_cut + 1], g.ic[:w_cut + 1])
+    assert not h.open[-1]                                                    # and the gate closes again
+
+
+def test_closed_gate_removes_the_return_forecast_from_the_policy(panel):
+    from portfolio_ranker.panel.policy import FamilyState, Inputs, build_arrays, decide, train_policy
+    from portfolio_ranker.panel.skill import SkillGate
+    from portfolio_ranker.params import CertifiedConfig
+    P = copy.deepcopy(panel)
+    P.extra["x_alpha"] = np.random.default_rng(0).normal(size=(P.n_weeks, len(P.tickers))).astype(np.float32)
+    stats, weeks, cfg = YearStats(P), np.arange(150, 180), CertifiedConfig(max_epochs=0)
+    gate = SkillGate(P, "x_alpha")
+    gate.open[:] = False
+    T = build_arrays(P, weeks, stats, Inputs(rank=10, alpha_key="x_alpha"), gate=gate)
+    model, _ = train_policy(T, (0, 20), cfg, seed=0)
+    with torch.no_grad():
+        for p in model.parameters():
+            p.add_(torch.randn_like(p) * 0.5)
+    goals = GOALS[:4]
+    closed = decide([model], T, (0, len(weeks)), cfg, FamilyState(goals, P.n_stocks, 1.0))
+    T0 = dict(T)
+    T0.pop("gate")
+    T0["z"] = T["z"].clone()
+    T0["z"][..., -1] = 0.0
+    zeroed = decide([model], T0, (0, len(weeks)), cfg, FamilyState(goals, P.n_stocks, 1.0))
+    for k in closed:
+        np.testing.assert_allclose(closed[k], zeroed[k], atol=1e-7)
+    T1 = dict(T)
+    T1["gate"] = torch.ones_like(T["gate"])
+    opened = decide([model], T1, (0, len(weeks)), cfg, FamilyState(goals, P.n_stocks, 1.0))
+    assert max(np.abs(opened[k] - closed[k]).max() for k in closed) > 1e-4   # an open gate lets it act
+
+
+def test_return_targets_are_industry_neutral_and_never_reach_past_their_limit(panel):
+    from portfolio_ranker.panel.forecast import LONG, WeekTensors, return_targets
+    P = copy.deepcopy(panel)
+    P.extra["sic2"] = np.arange(len(P.tickers)) % 3                          # three industries
+    w = 200
+    y, ends = return_targets(P, w)
+    t = P.dec_idx[w]
+    assert ends.tolist() == [t + P.hold_len(w), t + LONG]
+    for g in range(3):
+        m = P.extra["sic2"][P.univ[w]] == g
+        assert abs(y[:, m].mean(1)).max() < 1e-5
+    assert return_targets(P, P.n_weeks - 1)[1][1] == -1                      # 20 days run past the panel
+    # labels allowed up to a limit day do not change when every later return does
+    limit = int(P.dec_idx[220])
+    Q = copy.deepcopy(P)
+    Q.ret[limit + 1:] *= -3.0
+    Q.spy_ret[limit + 1:] *= -3.0
+    data = WeekTensors(P, False, False, "cpu")
+    weeks = np.arange(205, 220)
+    ok = data.label_ok(weeks, limit).numpy().astype(bool)
+    assert ok[:, 0].all() and not ok[-3:, 1].any() and ok[0, 1]              # 4-week labels near the end: masked
+    for i, v in enumerate(weeks):
+        a, b = return_targets(P, v)[0], return_targets(Q, v)[0]
+        for k in range(2):
+            if ok[i, k]:
+                np.testing.assert_allclose(a[k], b[k], err_msg=f"week {v} head {k}")
+
+
 @pytest.mark.slow
 def test_panel_run_end_to_end(tmp_path):
     from portfolio_ranker.panel.run import main
@@ -194,3 +291,22 @@ def test_panel_run_end_to_end(tmp_path):
     assert "Certified ranker v2 (ours)" in ce.index and np.isfinite(ce.to_numpy()).all()
     cons = pd.read_csv(tmp_path / "consistency.csv").set_index("strategy")
     assert cons.loc["Certified ranker v2 (ours)", "any"] == 0.0
+
+
+def test_news_build_keeps_panel_tickers_and_assigns_news_to_the_next_trading_day(tmp_path):
+    pytest.importorskip("pyarrow")
+    from portfolio_ranker.panel.news_build import aggregate, extract
+    csv = tmp_path / "news.csv"
+    dates = ["2020-01-03 00:00:00 UTC", "2020-01-04", "2020-01-04", "2020-01-06"]
+    pd.DataFrame({"Unnamed: 0": [1, 2, 3, 4], "Date": dates,
+                  "Article_title": ["up", "down", "down", "other"], "Stock_symbol": ["aaa", "AAA", "AAA", "ZZZ"]}
+                 ).to_csv(csv, index=False)
+    news = extract(csv, {"AAA"}, tmp_path / "h.parquet")
+    assert set(news["ticker"]) == {"AAA"} and len(news) == 2                  # duplicate and ZZZ dropped
+    days = pd.DatetimeIndex(["2020-01-02", "2020-01-03", "2020-01-06", "2020-01-07"])
+    scores = pd.DataFrame({"title": ["up", "down"], "p_pos": [0.9, 0.1], "p_neg": [0.05, 0.8]})
+    aggregate(news, scores, days, np.array(["AAA", "BBB"]), tmp_path / "news.npz")
+    z = np.load(tmp_path / "news.npz", allow_pickle=True)
+    assert z["has"][:, 0].tolist() == [0, 0, 1, 0]          # Friday's and Saturday's news both count from Monday
+    assert z["sent"][2, 0] == pytest.approx(((0.9 - 0.05) + (0.1 - 0.8)) / 2)
+    assert z["has"][:, 1].sum() == 0 and list(z["tickers"]) == ["AAA", "BBB"]

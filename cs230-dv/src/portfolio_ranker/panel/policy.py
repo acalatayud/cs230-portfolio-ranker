@@ -11,6 +11,8 @@ Inputs at decision w (all point in time):
   Sigma  Ledoit-Wolf correlations x sigma_hat, as A'A + diag(b^2); for the rollouts A is truncated to its top
          `rank` singular directions with the dropped part's variances moved to the diagonal (variances exact)
   miss   log(realized / predicted variance) of the base mix over the 13 weeks ending two weeks back
+  gate   1 while the return forecast passes the skill test (panel/skill.py, guarantee C3), else 0: the forecast's
+         tilt feature is zeroed while the gate is closed
 """
 from __future__ import annotations
 
@@ -45,6 +47,7 @@ class Inputs:
     sigma_key: str | None = None        # P.extra key of the volatility forecast (None: plain Ledoit-Wolf)
     alpha_key: str | None = None        # P.extra key of the return forecast used as a tilt feature
     rank: int = 40                      # factor rank kept for the rollouts
+    gate: bool = True                   # skill gate on the return forecast (panel/skill.py), when one is given
 
 
 def base_path(P: Panel, weeks: np.ndarray, stats: YearStats, sigma_key: str | None, rank: int = 40,
@@ -87,11 +90,17 @@ def base_path(P: Panel, weeks: np.ndarray, stats: YearStats, sigma_key: str | No
 
 
 def build_arrays(P: Panel, weeks: np.ndarray, stats: YearStats, inp: Inputs, cost: float = COST,
-                 device: str = "cpu", base: dict | None = None) -> dict:
-    """Tensors for consecutive weeks: the base path (computed here unless given) plus the inputs' features."""
+                 device: str = "cpu", base: dict | None = None, gate=None) -> dict:
+    """Tensors for consecutive weeks: the base path (computed here unless given) plus the inputs' features.
+    With a return forecast and a skill gate, T["gate"] holds 1 for the weeks where the gate is open: the
+    forecast's feature (the last stock column) is zeroed in the other weeks whenever the policy is scored or
+    decides (step(..., gated=True)). Training rollouts see the feature in every week, so its tilt weight is
+    learned from the whole history; the gate, which every investor of a family shares, decides when it acts."""
     base = base if base is not None else base_path(P, weeks, stats, inp.sigma_key, inp.rank, cost)
     z, m = zip(*(week_features(P, w, inp.use_news, inp.use_earnings, inp.alpha_key) for w in weeks), strict=True)
     T = {k: torch.from_numpy(np.ascontiguousarray(v)).to(device) for k, v in base.items()}
+    if inp.alpha_key and inp.gate and gate is not None:
+        T["gate"] = torch.from_numpy(gate.open[np.asarray(weeks)].astype(np.float32)).to(device)
     T["z"] = torch.from_numpy(np.stack(z)).to(device)
     T["m"] = torch.from_numpy(standardize_by_year(P, np.stack(m), weeks)).to(device)
     T["weeks"] = np.asarray(weeks)
@@ -103,12 +112,15 @@ def _cov(T, t):
     return lambda q: (torch.einsum("bkn,bn->bk", A, q) ** 2).sum(1) + (b2 * q ** 2).sum(1)
 
 
-def step(model, T, t, p, x, gam, kap, cfg: CertifiedConfig):
+def step(model, T, t, p, x, gam, kap, cfg: CertifiedConfig, gated: bool = False):
+    z = T["z"][t]
+    if gated and "gate" in T:
+        z = torch.cat([z[..., :-1], z[..., -1:] * T["gate"][t][:, None, None]], -1)
     xm = T["x"][t] / T["x"][t].sum(1, keepdim=True).clamp(min=1e-12)
     zero = T["x"][t].sum(1, keepdim=True) <= 1e-8                             # base in cash: uniform mix
     xm = torch.where(zero, torch.full_like(xm, 1.0 / xm.shape[1]), xm)
     allowed = torch.ones_like(xm, dtype=torch.bool)
-    out = family_step(model, T["z"][t], T["m"][t], xm, allowed, _cov(T, t), T["mu"][t], p, x, gam, kap,
+    out = family_step(model, z, T["m"][t], xm, allowed, _cov(T, t), T["mu"][t], p, x, gam, kap,
                       cfg.use_band, miss=T["miss"][t], miss_input=cfg.use_miss, miss_rule=cfg.miss_rule)
     return out, xm
 
@@ -125,7 +137,7 @@ def carry(p, x, r, rf, nxt):
     return keep / s.clamp(min=1e-12), xd * s, xd * (1 - s)
 
 
-def rollout(model, T, starts, K, cfg, invested=None, kappa=None):
+def rollout(model, T, starts, K, cfg, invested=None, kappa=None, gated: bool = False):
     """Utility (K, B*G) and target-to-base distance (K, B) of B families of the 4 training investors."""
     dev = T["x"].device
     Bn, G = len(starts), len(TRAIN_GAMMAS)
@@ -141,7 +153,7 @@ def rollout(model, T, starts, K, cfg, invested=None, kappa=None):
     U_all, dev_all = [], []
     for k in range(K):
         t = starts + k
-        (pn, xn, pt, _), xm = step(model, T, t, p, x, gam, kap, cfg)
+        (pn, xn, pt, _), xm = step(model, T, t, p, x, gam, kap, cfg, gated)
         h = (x[:, :, None] * p[:, None, :]).reshape(Bn * G, -1)
         w = (xn[:, :, None] * pn[:, None, :]).reshape(Bn * G, -1)
         U, _, _, _ = week_utility(w, h, T["r"][t].repeat_interleave(G, 0), T["rf"][t].repeat_interleave(G, 0),
@@ -158,7 +170,7 @@ def held_loss(model, T, lo: int, hi: int, cfg) -> float:
     model.eval()
     starts = torch.tensor([lo, lo], device=T["x"].device)
     kappa = torch.tensor([0.0, LOSS_AVERSION], device=T["x"].device)
-    U, dv = rollout(model, T, starts, hi - lo, cfg, kappa=kappa)
+    U, dv = rollout(model, T, starts, hi - lo, cfg, kappa=kappa, gated=True)
     return float(-52 * U.mean() + cfg.deviation_weight * dv.mean())
 
 
@@ -246,7 +258,7 @@ def decide(models, T, rng_pos: tuple[int, int], cfg: CertifiedConfig, state: Fam
         t = torch.tensor([k], device=dev)
         ps, xs = [], []
         for m in models:
-            (pn, xn, _, _), _ = step(m, T, t, state.p, state.x, gam, kap, cfg)
+            (pn, xn, _, _), _ = step(m, T, t, state.p, state.x, gam, kap, cfg, gated=True)
             ps.append(pn)
             xs.append(xn)
         pn, xn = torch.stack(ps).mean(0), torch.stack(xs).mean(0)             # seed average keeps the order

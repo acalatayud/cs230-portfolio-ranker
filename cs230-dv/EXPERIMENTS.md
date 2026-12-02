@@ -19,14 +19,32 @@ where the numbers come from. Companion to the main repo's `EXPERIMENTS.md` (Agus
   its `run.json` (configuration, data and code fingerprints). Runs 01–04 used earlier code states; the code now
   reproduces run 05 (`experiments/base_model/params.json`; see §17 and `experiments/README.md`).
 
-> **Status (2026-11-30): read §18 first.** A review of the code and the literature found problems that affect the
+> **Status (2026-12-01): read §18 first.** A review of the code and the literature found problems that affect the
 > numbers in §0-§13: holiday-week double counting (17% of weeks), published baselines forced fully invested,
 > walk-forward folds using later years' statistics, a weak 500-stock baseline, and news/earnings never reaching the
-> ranker. The fixes and a redesigned v2 (deep risk and return forecasters on news and earnings, feeding the certified
-> policy; rolling-origin evaluation over 2015-2020) are in the code; their real-data results are pending. The
-> numbers below are kept as the earlier protocol's.
+> ranker. The numbers below are kept as the earlier protocol's. The corrected protocol and v2 are in §18.
+>
+> **Where v2 stands** (1-seed previews, 2015-01 to 2020-06, 286 weeks; §18.6-18.7):
+> - **Consistency:** 0% violations for ours, 80-98% for every Markowitz and DeepPPP version.
+> - **Average CE:** ours +1.2 %/yr on 500 stocks and +1.6 on 1000, the highest of all strategies. Against the
+>   strongest fair baseline (Markowitz + deep risk) the difference is +0.5 [-2.1, +3.6] and +1.6 [-2.3, +6.8]:
+>   not significant.
+> - **Who gains:** cautious investors (gamma = 35 on 1000 stocks: same return, half the volatility, a third of
+>   the loss-limit breaches). Aggressive investors (gamma = 3, 5) do better with Markowitz.
+> - **Deep risk forecaster** (GRU on prices, FinBERT news, earnings): beats HAR in 9 of 9 years.
+> - **Deep return forecaster:** rank IC +0.019; it passes the skill gate from 2017 on but does not pay after costs.
+> - **The earlier headline gains** (+16 / +24 %/yr on 500 / 1000 stocks, +79 over DeepPPP) do not survive the
+>   corrected protocol and fair baselines.
+> - **Pending:** the final 3-seed runs with ablations, then the 2021-2023 test years once.
 
-## 0. Headline: our approach and its improvement over the baseline
+## 0. Headline: our approach, what it achieves, and what is not yet shown
+
+**Claim we can support:** the certified ranker gives guaranteed goal consistency and loss-limit control at no
+significant cost in risk-adjusted return. It matches a strong Markowitz baseline and beats the published learned
+portfolio methods for cautious investors. **Not yet shown:** that it beats a risk-aware Markowitz baseline. No
+difference against Markowitz is statistically significant, and on 500/1000 stocks the Markowitz baseline had
+no risk forecast (see 0.4). The pre-registered v2 test (rolling origin, Markowitz + deep risk, 2021–2023 run
+once) decides this.
 
 ### 0.1 What is new (our USP)
 
@@ -52,20 +70,21 @@ A literature search (Nov 2026; README) found no portfolio policy with guaranteed
 portfolios and no online risk control coupled across several investors. The tests check both guarantees on
 random networks and on adversarial return sequences (`tests/test_certified.py`).
 
-### 0.2 Improvement over the baseline
+### 0.2 Results against the baseline (validation 2019-01 to 2020-06; no difference vs Markowitz is significant)
 
 **Main result: 500 stocks** (the main repo's FNSPID panel, top 500 by dollar volume each week; validation Jan 2019 to
 Jun 2020; CE in %/yr; ours minus each with 95% paired block-bootstrap intervals; §11–12):
 
 | Strategy | γ=3 | γ=9 | γ=18 | γ=35 | Average |
 |---|---|---|---|---|---|
-| Markowitz with the same inputs (baseline) | 6.3 | −12.6 | −22.4 | −15.2 | −10.9 |
+| Markowitz, equal returns, Ledoit-Wolf risk (no risk forecast) | 6.3 | −12.6 | −22.4 | −15.2 | −10.9 |
 | DeepPPP (Simon et al. 2025) | 5.0 | −12.8 | −34.0 | −76.6 | −29.6 |
 | **Certified ranker (ours)** | **15.1** | **4.8** | **1.1** | **0.3** | **+5.3** |
 | Ours − Markowitz | +8.8 [−17, 49] | +17.4 [−10, 67] | +23.5 [−6, 78] | +15.4 [−3, 49] | **+16.3** [−7, 60] |
 | Ours − DeepPPP | +10.1 [−14, 51] | +17.6 [−17, 81] | +35.1 [−13, 132] | +76.8 [−5, 234] | **+34.9** [−10, 123] |
 
-**It holds at every universe size, and the lead grows** (average CE over the four investors; §13):
+**Same direction at every universe size** (average CE over the four investors; §13). These are the same 76
+weeks and the same baseline without a risk forecast, so they are not independent confirmations:
 
 | Universe | Markowitz | DeepPPP | **Ours** | Ours − Markowitz |
 |---|---|---|---|---|
@@ -87,7 +106,7 @@ for the most cautious investor against both (+79 [6, 205] and +110 [6, 285]).
 | Weekly turnover | 4% / 1–7% | 3% / 1–6% | 28% / 15–41% |
 | Maximum drawdown, 37 stocks | **14%** | 15% | 27% |
 
-### 0.3 Improvement over our own starting point
+### 0.3 Improvement over our own starting point (same weeks, so this comparison is fair)
 
 | Version | 500 stocks: average CE | 500 stocks: turnover | 37 stocks: average CE | 37 stocks: turnover |
 |---|---|---|---|---|
@@ -99,9 +118,24 @@ for the most cautious investor against both (+79 [6, 205] and +110 [6, 285]).
 The last step is significant on its own: final minus the cost-free version on the same 37-stock weeks,
 +2.7 [+0.1, +6.1] %/yr averaged over the eight investors (significant for 6 of 8 individually).
 
-**Limits, stated once:** with 76–77 validation weeks that include March 2020, most gaps are not statistically
-significant; cash beats every strategy for the most cautious investors in this window; validation has been looked
-at many times. The 2021–2023 test set, run once, is the clean check.
+### 0.4 Threats to validity
+
+| # | Threat | Effect on the results above | Addressed by |
+|---|---|---|---|
+| 1 | **No significant difference vs Markowitz.** Every interval on 500/1000 stocks includes zero; on 37 stocks the gap to the main baseline is −1.5 [−5, 3] | "Better than Markowitz" is a point estimate, not a finding | More weeks: v2 rolling origin (~285 development weeks) + the test |
+| 2 | **Weak baseline on the panel.** The 500/1000-stock Markowitz uses Ledoit-Wolf risk with no risk forecast; ours has a risk correction (risk-miss rule). Where Markowitz had HAR risk forecasts (37 stocks), ours tied or slightly lost. Never compared with the main repo's GRU-based main baseline (§11) | Much of the panel lead may come from having a risk correction at all | v2 primary opponent: Markowitz + deep risk |
+| 3 | **Learning adds little.** The untrained structure scored −1.0 vs −2.1 trained (37 stocks); walk-forward chose 1 epoch; larger networks overfit | The gains come mostly from the designed structure (cost-aware mix, exposure rule, risk-miss rule, controller), not from training | v2 reports the untrained ablation against the trained model |
+| 4 | **One window dominated by a crash.** 76–77 weeks including March 2020; cautious investors gained mostly by holding less stock through it | Likely to lag fully invested strategies in a steady bull market | v2: 2015–2020 by year, then 2021–2023 |
+| 5 | **Validation reused for decisions.** Five versions compared on the same weeks; the turnover problem was diagnosed on validation; 1000 stocks promoted after scoring best there | Validation numbers are optimistic (selection bias) | Pre-registration (`PREREGISTERED.md`) and a test run once |
+| 6 | **Comparison with the papers is partly unfair by design.** DeepPPP and DLPO cannot hold cash, so they must lose on CE for cautious investors. In raw profit DeepPPP earned more for cautious investors on 500 stocks | The margins over the papers overstate the method's advantage | v2 adds DeepPPP + cash |
+| 7 | **Panel protocol.** The 500/1000-stock runs used early stopping on 2018, not walk-forward, and only the four milestone investors | Less honest selection than the 37-stock runs | v2: strict walk-forward folds, 7 investors |
+| 8 | **Survivorship.** Prices include only surviving companies; the 37 stocks were chosen today as large firms listed since 2005 | Flatters every strategy, most of all buy-and-hold and fully invested ones | Stated; a point-in-time universe would need delisted prices |
+| 9 | **Costs.** A flat 10 bp is optimistic for less liquid names in the 1000-stock universe | Flatters the 1000-stock results | v2 cost check with 25 bp on illiquid stocks |
+| 10 | **Cash beats everyone** for the most cautious investors in this window (1.7 %/yr) | "Best strategy" for them is cash | Stated |
+
+What is **not** threatened: the guarantees (C1, C2) are proven and tested on random networks and adversarial
+returns; the turnover reduction and the improvement over our own earlier versions are measured on identical
+weeks (+2.7 [+0.1, +6.1] over the cost-free version).
 
 ## 1. Summary
 
@@ -340,7 +374,7 @@ DeepPPP 1.9–6.4%). Markowitz gets worse as the universe grows, consistent with
 portfolio risk (main repo `EXPERIMENTS.md` §13). The 500-stock universe stays the main result (chosen before these
 runs, as in the milestone); 1000 adds less liquid stocks whose real costs exceed 10 bp.
 
-## 14. Reading the results (CS230)
+## 14. Reading the results
 
 - **Bias and variance.** Larger rankers (attention, FiLM) improve training and dev, and lose on validation; the
   walk-forward selection prefers almost no learning. With about 700 weekly decisions and returns near noise, the
@@ -438,7 +472,7 @@ All baselines and forecaster tables of the golden run are unchanged (`tests/gold
 
 ### 18.4 v2 on the panel (`src/portfolio_ranker/panel/`)
 
-Self-contained (reads the main repo's `panel.npz`, does not import its code); commands in `RUN_ON_PC.md`.
+Self-contained (reads the main repo's `panel.npz`, does not import its code); commands in the README.
 
 | Part | What | Why |
 |---|---|---|
@@ -459,18 +493,165 @@ years only; walk-forward can choose 0 epochs; no setting is tuned on 2019-2020.
   the 3 previous years, train on everything before, decide the year's weeks; holdings and controllers continue
   across years. Per-year CE shows whether a result is only March 2020.
 - **Test:** 2021-01 to 2023-11, once, after `experiments/PREREGISTERED.md` is committed.
-- **Primary comparison:** certified v2 minus Markowitz + deep risk + deep returns, average CE over 7 investors;
-  Holm-adjusted per-investor tests.
+- **Primary comparison:** certified v2 minus Markowitz + deep risk, average CE over 7 investors; Holm-adjusted
+  per-investor tests. First planned against Markowitz + deep risk + deep returns; switched after the
+  development previews showed that version is the weaker one (§18.6), which makes the test harder for us.
 - **Leakage tests** (`tests/test_panel.py`): shocking every return, news item and earnings event after a cutoff
   changes no feature on or before it (checked to fail when a one-day leak is injected); year statistics and
   market standardization use earlier years only.
 
 ### 18.6 Results
 
-Pending: the real-data runs (`RUN_ON_PC.md` §2-5) write `experiments/v2_dev_500/`, `v2_dev_1000/` and
-`v2_dev_1000_cost25/`. Only synthetic runs have been made so far (they show the code runs; never report them).
+**Forecasters (preview: 1 seed, price + news + earnings, `preview_news_earn_scores.csv`).** The deep risk model
+has the lowest QLIKE in all 9 years 2012-2020 and a volatility rank IC of 0.57-0.65, against 0.52-0.60 for HAR
+and 0.47-0.57 for trailing volatility. The return rank IC is small: +0.012 on average, positive in 7 of 9 years,
+best in 2015 (+0.049, t = 2.8), negative in 2016-2017.
 
-### 18.7 Limits that remain
+**Development previews (1 seed; `experiments/v2_preview_500/`, `v2_preview_1000/`).** CE in %/yr over 2015-01 to
+2020-06 (286 weeks), averaged over the 7 investors; brackets are 95% block-bootstrap intervals for ours minus that
+row.
+
+| Strategy | 500 stocks | ours minus it | 1000 stocks | ours minus it |
+|---|---|---|---|---|
+| All cash | +1.1 | +0.2 [-7.5, +6.7] | +1.1 | +0.5 [-6.7, +6.5] |
+| SPY + cash | +0.3 | +1.0 [-4.9, +6.4] | +0.3 | +1.3 [-4.4, +7.2] |
+| Markowitz, Ledoit-Wolf | -1.8 | +3.0 [-3.2, +12.2] | -2.2 | +3.8 [-5.1, +18.5] |
+| Markowitz + HAR risk | -0.3 | +1.6 [-1.7, +5.7] | -0.5 | +2.0 [-2.8, +9.4] |
+| Markowitz + deep risk | +0.7 | +0.5 [-2.1, +3.6] | +0.0 | +1.5 [-2.4, +6.7] |
+| Markowitz + deep risk + deep returns | -1.8 | +3.0 [-1.1, +8.0] | -5.8 | +7.4 [+1.5, +14.6] |
+| **Certified ranker v2 (ours)** | **+1.2** | | **+1.6** | |
+| DeepPPP, as published | -14.7 | +15.9 [-1.0, +40.3] | -15.6 | +17.2 [-0.9, +44.7] |
+| DeepPPP + cash | -6.6 | +7.9 [-2.4, +21.1] | -5.2 | +6.7 [-2.6, +18.8] |
+
+Consistency violations (stock): 0.0% for ours, 80-98% for every other strategy.
+
+What the previews show:
+- Ours has the best average CE in both universes, but against the best baseline (Markowitz + deep risk) the
+  difference is small and not significant. Against the baseline first planned as primary (+ deep returns) it is
+  significant on 1000 stocks, because that baseline is weak: the return forecast raises its weekly turnover from
+  about 2% to 28% for gamma = 3.
+- The deep risk forecaster helps every Markowitz version: average CE goes from LW to HAR to deep risk.
+- Ours is the defensive strategy. It loses less in 2015, 2018 and 2020 (1000 stocks, 2020: -12.5 vs -22.7 %/yr)
+  and trails in 2017. Its gain grows with caution: on 1000 stocks it is behind for gamma = 3 and 5 and ahead for
+  gamma >= 9, most for gamma = 35 (+6.0 [+1.0, +12.0], Holm-adjusted p = 0.23). For gamma = 35 it invests 26%
+  instead of 73%, at the same return (2.0% vs 1.9%) with half the volatility, a third of the loss-limit breaches
+  (1.0% vs 3.8%) and less than half the drawdown (5.8% vs 13.4%).
+- Giving DeepPPP a cash option closes most of the earlier gap to it (-15.6 to -5.2 on 1000 stocks).
+- No strategy is significantly better than cash over these 286 weeks.
+
+Pending: the final runs with 3-seed forecasters and 3-seed policies (`v2_dev_500/`, `v2_dev_1000/`,
+`v2_dev_1000_cost25/`), then the test years once.
+
+### 18.7 What the previews exposed, and the fix: a skill gate (guarantee C3) and a new return forecaster
+
+**What went wrong.** The first v2 design trusted the deep return forecast through its previous-year rank IC. The
+previews (§18.6) show the cost of that:
+
+- The forecast is weak and unstable: IC +0.012 on average, +0.049 in 2015, then -0.025 in 2016.
+- Markowitz with the forecast is worse than without it: average CE -1.8 vs +0.7 %/yr on 500 stocks and -5.8 vs
+  +0.0 on 1000. Weekly turnover rises from 2% to 28% for gamma = 3.
+- The mechanism is one bad hand-over: 2015's IC of 0.049 became the weight for all of 2016, the year the forecast
+  failed. A weight taken from one year of a noisy statistic follows luck.
+
+**The idea: use a learned signal only while a sequential test certifies its skill** (`panel/skill.py`).
+
+- Each finished week gives one observation: the forecast's realized rank IC `x_v`, a number in [-1, 1].
+- A running bet tracks the evidence: `M_w = prod (1 + lambda_v x_v)`, where the stake `lambda_v` in [0, 0.75] is
+  set from earlier weeks only (mean / (variance + mean^2), starting from a prior of 26 weeks of zero IC).
+- The gate is open at decision `w` iff `M_w >= 1 / 0.10`. While open, the forecast is scaled by its mean IC over
+  all finished weeks, shrunk toward 0 by 52 weeks of zero IC and clipped to [0, 0.10]. While closed, the weight is 0.
+- The level (10%), the cap and the two priors were fixed before any run with the gate; none is tuned.
+
+**Guarantee C3.** If the forecast has no skill, i.e. `E[x_v | earlier weeks] <= 0` in every week, then `M` is a
+non-negative supermartingale starting at 1, so by Ville's inequality the probability that the gate is open in any
+week, over any horizon, is at most 10%. No distribution or independence assumption is needed, because a rank IC
+is bounded. C3 does not say how fast a skilled forecast is admitted: with a weekly IC of 0.02 and a standard
+deviation of 0.1 that takes years. The construction is the test martingale of "testing by betting" (Shafer 2021;
+Waudby-Smith and Ramdas 2024).
+
+**What is new and what is not** (five searches, Nov 2026; not exhaustive):
+- **Not new: watching a signal and switching it off.** CUSUM control charts monitor a manager's alpha (Philips,
+  Yashchin and Stein 2003), and practitioners use SPRT and CUSUM rules to retire strategies. Those rules control
+  the false-alarm rate over a planned horizon and decide when to *stop* using a signal already trusted.
+- **Not new: e-processes in finance.** E-backtesting (Wang, Wang and Ziegel, arXiv 2209.00991) tests VaR and
+  expected-shortfall forecasts with e-processes. It checks risk forecasts for a regulator; it does not decide
+  whether a portfolio may use a return forecast.
+- **Not new: holding back when the forecast is uncertain.** Portfolios built on neural-network confidence
+  intervals show a "non-participation" region (arXiv 2503.00549). The interval comes from the model, not from a
+  sequential test of realized skill, and has no time-uniform guarantee.
+- **Not found in any of them:** an *admission* rule with a guarantee that holds at every week at once (a forecast
+  without skill is ever used with probability at most 10%), placed inside a portfolio policy, and shared by a
+  family of investors so that it keeps their ordering (C1). That combination is the claim: "to our knowledge".
+
+**Where it enters.**
+- **Our ranker:** the forecast's tilt feature is zeroed while the gate is closed, when the policy decides and when
+  walk-forward scores it. Training rollouts see the feature in every week, so its tilt weight is learned from the
+  whole history. The gate is one number shared by all investors of a family, so C1 and C2 are unchanged.
+- **A fair baseline:** "Markowitz + deep risk + gated deep returns" uses the same gate and scale. The ungated
+  version stays in the table.
+- **Ablation:** "Certified, return forecast without the skill gate".
+
+**What the gate would have done with the preview forecast** (1000 stocks; a replay, computed after the previews):
+
+| Year | Forecast IC | Gate open (share of weeks) | Mean weight with the gate | Weight without (previous-year IC) |
+|---|---|---|---|---|
+| 2012-2014 | +0.012, +0.023, +0.018 | 0% | 0 | up to 0.023 |
+| 2015 | +0.049 | 53% | 0.010 | 0.018 |
+| 2016 | -0.025 | 52% | 0.009 | 0.049 |
+| 2017 | -0.005 | 0% | 0 | 0 |
+| 2018 | +0.012 | 0% | 0 | 0 |
+| 2019 | +0.005 | 23% | 0.003 | 0.012 |
+| 2020 (to June) | +0.058 | 39% | 0.005 | 0.005 |
+
+The gate does not foresee the bad year: it opened in mid-2015 and was still open for half of 2016. It limits the
+damage (a weight about five times smaller in 2016) and closes itself for 2017.
+
+**A better return forecaster, the second half of the fix** (`panel/forecast.py`). The gate only decides when to
+trust the forecast; the forecast itself also changed:
+
+- **Target:** the residual return: log return minus beta x SPY's, divided by the stock's 60-day volatility, minus
+  its industry mean (2-digit SIC from EDGAR, industries with 5+ stocks), z-scored. The old target was the raw
+  return minus the universe mean, which is mostly market and industry noise.
+- **Two horizons, one head each:** the holding week and the next 20 trading days. The 4-week label is less noisy
+  and changes slowly. The forecast is the average of the two heads' cross-sectional z-scores.
+- **No leak through the longer label:** a label is used only if its window ends by the first decision of the next
+  block (fit, early-stopping year, forecast year).
+
+**The aggressive investors' gap, examined and left alone.** For gamma = 3 on 1000 stocks, ours and Markowitz +
+deep risk earn the same over 2015-2019 (summed weekly returns 0.51 vs 0.48). The whole gap is the first half of
+2020: ours cut to 14-48% invested during the COVID crash and re-entered slowly. That is one event, so nothing was
+tuned on it.
+
+**Results with the gate and the new forecaster** (1-seed preview, 1000 stocks, `experiments/v2_preview2_1000/`).
+
+Return forecaster, rank IC against the raw weekly return, 2012-2020: +0.019 on average (old: +0.012), negative
+in 2016 (-0.011; old -0.025) and 2019 (-0.000). Against the residual return it is positive in all 9 years
+(+0.019 to +0.049, mean +0.034).
+
+Average CE over the 7 investors, %/yr, 2015-01 to 2020-06:
+
+| Strategy | Old forecaster, no gate | New forecaster |
+|---|---|---|
+| Markowitz + deep risk (no return forecast) | +0.0 | +0.0 |
+| Markowitz + deep risk + deep returns (previous-year IC) | -5.8 | -2.7 |
+| Markowitz + deep risk + gated deep returns | | -0.7 |
+| Certified ranker v2 (ours; gated in the new run) | +1.6 | +1.6 |
+
+Ours minus Markowitz + deep risk: +1.6 [-2.3, +6.8]. Consistency violations: 0.0% for ours, 83-94% for the others.
+Share of weeks with the gate open: 2015 49%, 2016 65%, 2017 90%, 2018 100%, 2019 96%, 2020 96%.
+
+What this shows:
+- **The gate does its job as a safeguard.** It removes about three quarters of the damage the return forecast
+  does to Markowitz (-2.7 to -0.7).
+- **The return forecast still does not pay.** Even gated, Markowitz is better without it (+0.0). The new forecast
+  passes the skill test from 2017 on, so its skill is statistically real, but an IC near 0.02 does not cover the
+  trading it causes at 10 bp.
+- **Ours is unchanged** (+1.6 in both runs, the same choices by walk-forward): its linear tilt puts almost no
+  weight on the return forecast, so neither the new forecaster nor the gate moves it. Its lead comes from the
+  shared mix, the exposure head and the deep risk forecast.
+- The ablation "ours without the gate" is in the final runs, not in this preview.
+
+### 18.8 Limits that remain
 
 - Survivor-biased universe (FNSPID prices; EDGAR's current tickers only), crash days with |log return| > 1 set
   to 0 in the main repo's panel.

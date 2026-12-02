@@ -2,7 +2,7 @@
 
 These produced EXPERIMENTS.md §11-§13 and are kept to reproduce them. They inherit the main repo's fixed 5-day
 holding period, next-week cash rate and early stopping on 2018. **v2** (news, earnings, deep forecasters, corrected
-backtest, rolling-origin evaluation) is `src/portfolio_ranker/panel/`; see `RUN_ON_PC.md`.
+backtest, rolling-origin evaluation) is `src/portfolio_ranker/panel/`; see the README.
 
 These scripts reuse the main repository's data, backtest and baselines (its `src/common.py`, `baselines.py`,
 `ranker.py`) with this package's certified ranker, so they run from the **main repo root** with both source

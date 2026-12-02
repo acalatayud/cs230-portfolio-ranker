@@ -7,6 +7,9 @@
                      earnings SUE = (EPS_q - EPS_{q-4}) / std of the previous 8 such changes (at least 4). Usable
                      from the first trading day after `filed` (panel/features.py).
 
+  industry.csv       ticker, cik, sic: the company's current 4-digit SIC code (the return forecaster's targets are
+                     industry-neutral, panel/forecast.py).
+
 Inputs: data/raw/edgar/submissions.zip (filing index, incl. the -submissions-NNN.json overflow files),
 data/raw/edgar/companyfacts.zip (XBRL facts; optional, SUE is skipped without it) and the ticker -> CIK map
 data/processed/edgar/ticker_map.parquet (main repo src/build_edgar_map.py; needs pyarrow).
@@ -133,6 +136,20 @@ def sue_events(facts_zip: Path, ciks: dict[str, list[str]]) -> pd.DataFrame:
         columns=["period_end", "eps", "filed", "sue", "ticker", "cik"])
 
 
+def industries(sub_zip: Path, ciks: dict[str, list[str]]) -> pd.DataFrame:
+    """ticker, cik, sic (4-digit Standard Industrial Classification code from the company's EDGAR record)."""
+    rows = []
+    with zipfile.ZipFile(sub_zip) as z:
+        names = set(z.namelist())
+        for cik, tickers in ciks.items():
+            if f"CIK{cik}.json" not in names:
+                continue
+            sic = str(json.loads(z.read(f"CIK{cik}.json")).get("sic") or "")
+            if sic.isdigit():
+                rows += [dict(ticker=t, cik=cik, sic=int(sic)) for t in tickers]
+    return pd.DataFrame(rows, columns=["ticker", "cik", "sic"])
+
+
 def panel_ciks(ticker_map: Path, tickers) -> dict[str, list[str]]:
     m = pd.read_parquet(ticker_map)
     m = m[m["ticker"].isin(set(map(str, tickers)))]
@@ -147,6 +164,7 @@ def main(argv=None) -> None:
     ap.add_argument("--root", type=Path, default=Path(".."), help="main repo root (holds data/raw, data/processed)")
     ap.add_argument("--panel", type=Path, default=None, help="panel whose tickers to cover (default: panel_1000)")
     ap.add_argument("--out", type=Path, default=None, help="default: <root>/data/processed/earnings")
+    ap.add_argument("--industry-only", action="store_true", help="only write industry.csv (a few minutes)")
     a = ap.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(message)s")
     root = a.root
@@ -156,6 +174,12 @@ def main(argv=None) -> None:
     tickers = np.load(panel, allow_pickle=True)["tickers"]
     ciks = panel_ciks(root / "data/processed/edgar/ticker_map.parquet", tickers)
     log.info("[earnings] %d panel tickers -> %d companies", len(tickers), len(ciks))
+    ind = industries(root / "data/raw/edgar/submissions.zip", ciks)
+    ind.to_csv(out / "industry.csv", index=False)
+    log.info("[earnings] industry codes for %d tickers (%d two-digit industries) -> %s", ind["ticker"].nunique(),
+             (ind["sic"] // 100).nunique(), out / "industry.csv")
+    if a.industry_only:
+        return
     ann = announcements(root / "data/raw/edgar/submissions.zip", ciks)
     ann.to_csv(out / "announcements.csv", index=False)
     log.info("[earnings] %d announcements for %d tickers -> %s", len(ann), ann["ticker"].nunique(), out)

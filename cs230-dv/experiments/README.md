@@ -1,6 +1,6 @@
 # Experiments
 
-One directory per experiment (CS230 layout). `params.json` defines it; `train.py --model_dir <dir>` writes
+One directory per experiment. `params.json` defines it; `train.py --model_dir <dir>` writes
 `train.log`, `checkpoints/`, `fitted.joblib`, `metrics_dev.json`; `evaluate.py --model_dir <dir> --split val`
 writes `<dir>/val/*.csv` and `metrics_val.json`. Weights and logs are not committed (see `.gitignore`).
 
@@ -10,7 +10,14 @@ writes `<dir>/val/*.csv` and `metrics_val.json`. Weights and logs are not commit
 | `05_vs_papers/` | run 05: the reported 37-stock results (EXPERIMENTS.md §10, §12) | yes: same `params.json` as `base_model/` |
 | `01_certified_first/` … `04_cost_aware_mix/` | earlier runs (EXPERIMENTS.md §6–§10) | no: produced by earlier commits (see each `run.json`, field `git_commit`) |
 | `panel_500/`, `size_study/` | 500-stock panel and 100/500/1000 size study (earlier protocol) | `scripts/main_panel/` (needs the main repo) |
-| `v2_dev_500/`, `v2_dev_1000/`, `v2_dev_1000_cost25/` | v2 rolling-origin development runs, 2015-2020 (to be produced) | `RUN_ON_PC.md` §5 |
-| `v2_test_500/`, `v2_test_1000/` | v2 on 2021-2023, once, after `PREREGISTERED.md` is committed | `RUN_ON_PC.md` §6 |
+| `v2_preview_500/`, `v2_preview_1000/` | v2 development previews, 2015-2020, 1 seed: first return forecaster, no skill gate (EXPERIMENTS.md §18.6) | `python -m portfolio_ranker.panel.run`; each `run.json` holds the arguments |
+| `v2_preview2_1000/` | v2 preview, 1 seed: second return forecaster and the skill gate (EXPERIMENTS.md §18.7) | same |
+| `v2_preview2_1000_price/` | the same without news and earnings (price-only forecaster, ranker and DeepPPP) | same |
+| `v2_preview2_500_ablations/` | 500 stocks, 1 seed, with the ranker ablations | same, with `--ablations` |
+| `v2_dev_500/`, `v2_dev_1000/`, `v2_dev_1000_cost25/` | v2 final development runs, 2015-2020, 3 seeds (to be produced) | `scripts/run_final_dev.sh` |
+| `v2_test_500/`, `v2_test_1000/` | v2 on 2021-2023, once, after `PREREGISTERED.md` is committed | `scripts/run_test.sh` |
+
+The preview runs differ from the final ones only in seeds (1 instead of 3) and in the forecast file they read.
+`final_report.md` summarizes all of them.
 
 The restructured pipeline reproduces the pre-restructuring outputs exactly (`tests/test_golden.py`).

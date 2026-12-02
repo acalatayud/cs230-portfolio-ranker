@@ -160,6 +160,15 @@ def earnings_features(P: Panel, w: int):
 
 # ---------------------------------------------------------------- forecasts
 
+def load_industry(P: Panel, path: str | Path) -> float:
+    """P.extra["sic2"]: (T,) 2-digit SIC industry of each ticker (-1 unknown), from panel/earnings.py's
+    industry.csv. EDGAR gives the current code, not its history. Returns the share of universe slots covered."""
+    t = pd.read_csv(path).dropna(subset=["sic"]).drop_duplicates("ticker").set_index("ticker")["sic"]
+    sic = pd.Series(P.tickers).map(t).fillna(-100).to_numpy()
+    P.extra["sic2"] = (sic // 100).astype(np.int64)
+    return float((P.extra["sic2"][P.univ] >= 0).mean())
+
+
 def load_forecasts(P: Panel, path: str | Path, prefix: str) -> None:
     """Deep forecast file from panel/forecast.py: dates (W',), tickers (T',), sigma / alpha (W', T') with NaN
     where not forecast. Stored in P.extra as (W, T) arrays aligned to the panel's decision weeks."""

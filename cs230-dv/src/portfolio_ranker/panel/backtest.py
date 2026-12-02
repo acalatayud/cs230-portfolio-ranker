@@ -32,7 +32,17 @@ def cost_vector(P: Panel, cost: float = COST, illiquid_cost: float | None = None
     c = np.full(N, cost)
     if illiquid_cost is not None and N > liquid_n:
         c[liquid_n:] = illiquid_cost
-    return lambda w: c
+    return _Costs(c)
+
+
+class _Costs:
+    """w -> (N,) costs; a class rather than a lambda so spawned worker processes can receive it."""
+
+    def __init__(self, c: np.ndarray):
+        self.c = c
+
+    def __call__(self, w: int) -> np.ndarray:
+        return self.c
 
 
 Policy = Callable[[int, np.ndarray, Goal], np.ndarray]      # (week, holdings in its universe, goal) -> weights

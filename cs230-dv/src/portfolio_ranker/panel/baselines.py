@@ -124,26 +124,32 @@ class YearStats:
         return self._ic[(key, y)]
 
 
-def expected_returns(P: Panel, w: int, stats: YearStats, sig: np.ndarray, alpha_key: str | None) -> np.ndarray:
+def expected_returns(P: Panel, w: int, stats: YearStats, sig: np.ndarray, alpha_key: str | None,
+                     gate=None) -> np.ndarray:
+    """mu + IC * sigma_i * z_i. The IC is the forecast's previous-year rank IC, or with a gate (panel/skill.py)
+    its shrunk IC over all earlier weeks while the skill test is passed and 0 otherwise."""
     mu = np.full(P.n_stocks, stats.mu(w))
     if alpha_key is None:
         return mu
     a = P.extra[alpha_key][w, P.univ[w]]
     if not np.isfinite(a).any():
         return mu
+    ic = gate.weight(w) if gate is not None else stats.ic(w, alpha_key)
+    if ic <= 0:
+        return mu
     a = np.where(np.isfinite(a), a, np.nanmean(a))
     z = (a - a.mean()) / (a.std() + 1e-12)
-    return mu + stats.ic(w, alpha_key) * sig * z
+    return mu + ic * sig * z
 
 
 def markowitz_policy(P: Panel, stats: YearStats, gamma: float, cost: float, sigma_key: str | None,
-                     alpha_key: str | None = None):
+                     alpha_key: str | None = None, gate=None):
     qp = PluginQP(P.n_stocks, 252, gamma, cost)
 
     def policy(w, h, goal):
         A, b = covariance(P, w, sigma_key)
         sig = np.sqrt((A ** 2).sum(0) + b ** 2)
-        return qp.solve(expected_returns(P, w, stats, sig, alpha_key), A, b, h, P.cash_known(w))
+        return qp.solve(expected_returns(P, w, stats, sig, alpha_key, gate), A, b, h, P.cash_known(w))
     return policy
 
 

@@ -6,7 +6,7 @@ is committed, nothing changes: not the code, the settings or the list of reporte
 ## Frozen
 
 - Code: git commit `__________` (this file's commit).
-- Commands: `RUN_ON_PC.md` §6, exactly as written (500 and 1000 stocks, `--ablations`).
+- Commands: `scripts/run_test.sh`, exactly as written (500 and 1000 stocks, `--ablations --test`).
 - Forecasts: `data/processed/forecasts/deep_price_news_earn.npz` and `har.npz`, from `panel/forecast.py` run once
   (annual refits; the 2021-2023 forecasts come from models trained only on earlier years).
 - Settings: `CertifiedConfig(batch_starts=16, steps_per_epoch=30, rollout_weeks=13)`. Walk-forward over the 3 years
@@ -16,8 +16,12 @@ is committed, nothing changes: not the code, the settings or the list of reporte
 
 ## Primary result
 
-- **Metric:** average CE over the 7 investors, certified ranker v2 minus "Markowitz + deep risk + deep returns" (the
-  strongest baseline, which reads the same forecasts). Paired 4-week block bootstrap, 95% interval.
+- **Metric:** average CE over the 7 investors, certified ranker v2 minus "Markowitz + deep risk" (the strongest
+  baseline on the development years; it reads the same deep risk forecasts). Paired 4-week block bootstrap, 95%
+  interval.
+- **Also reported:** the comparison first planned, against "Markowitz + deep risk + deep returns". It was
+  replaced as the primary opponent after the development previews, because it was the weaker of the two
+  (the return forecast raised its turnover); the switch makes the primary test harder for us, not easier.
 - **Universes:** 500 stocks (primary, chosen before any v2 result) and 1000 stocks (secondary; promoted after it
   scored best on the 2019-2020 validation weeks, which the report states).
 
