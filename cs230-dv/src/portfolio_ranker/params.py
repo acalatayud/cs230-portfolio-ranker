@@ -1,6 +1,12 @@
-"""Hyperparameters. Each experiment directory holds a params.json (CS230 convention) that is loaded into
-ExperimentParams; model configs (CertifiedConfig, RankerConfig) are built from it. Defaults reproduce the
-original command line defaults, so an empty params.json is a valid experiment."""
+"""Hyperparameters. Each experiment directory holds a params.json (CS230 convention). Its "pipeline" key says
+which experiment it describes:
+
+  (absent)          stage 1, 37 stocks: ExperimentParams below; model configs (CertifiedConfig, RankerConfig) are
+                    built from it. Defaults reproduce the original command line defaults, so {} is valid.
+  "panel"           stage 2, 500/1000-stock panel, rolling-origin evaluation: panel/params.py
+  "panel_forecast"  stage 2 deep risk and return forecasters (build_forecasts.py): panel/params.py
+
+load_params() reads any of them."""
 from __future__ import annotations
 
 import dataclasses
@@ -99,22 +105,17 @@ class RankerParams:
         return CertifiedConfig(**{"max_epochs": self.max_epochs, **self.certified})
 
 
-@dataclass
-class ExperimentParams:
-    seed: int = 0
-    published: bool = False             # DeepPPP and Zhang et al.'s LSTM portfolio (needs the ranker's weeks)
-    data: DataParams = field(default_factory=DataParams)
-    forecast: ForecastParams = field(default_factory=ForecastParams)
-    ranker: RankerParams = field(default_factory=RankerParams)
+class ParamsIO:
+    """params.json reading and writing, shared by every experiment kind (stage 1 and the panel)."""
 
     @classmethod
-    def load(cls, path: Path) -> ExperimentParams:
+    def load(cls, path: Path):
         return from_dict(cls, json.loads(Path(path).read_text()))
 
     def save(self, path: Path) -> None:
         Path(path).write_text(json.dumps(dataclasses.asdict(self), indent=2) + "\n")
 
-    def updated(self, dotted: dict[str, Any]) -> ExperimentParams:
+    def updated(self, dotted: dict[str, Any]):
         """A copy with values set by dotted keys, e.g. {"ranker.certified.lr": 1e-3}."""
         d = dataclasses.asdict(self)
         for key, value in dotted.items():
@@ -124,6 +125,29 @@ class ExperimentParams:
                 node = node.setdefault(k, {})
             node[leaf] = value
         return from_dict(type(self), d)
+
+
+@dataclass
+class ExperimentParams(ParamsIO):
+    seed: int = 0
+    published: bool = False             # DeepPPP and Zhang et al.'s LSTM portfolio (needs the ranker's weeks)
+    data: DataParams = field(default_factory=DataParams)
+    forecast: ForecastParams = field(default_factory=ForecastParams)
+    ranker: RankerParams = field(default_factory=RankerParams)
+
+
+def load_params(path: Path):
+    """Any experiment's params.json, as the dataclass its "pipeline" key names (absent: stage 1)."""
+    data = json.loads(Path(path).read_text())
+    kind = data.get("pipeline", "stage1")
+    if kind == "stage1":
+        data.pop("pipeline", None)
+        return from_dict(ExperimentParams, data)
+    # imported here, not at the top: panel/params.py imports this module
+    from .panel.params import PIPELINES
+    if kind not in PIPELINES:
+        raise KeyError(f"{path}: unknown pipeline {kind!r} (expected stage1, {', '.join(PIPELINES)})")
+    return from_dict(PIPELINES[kind], data)
 
 
 def from_dict(cls: type, data: dict[str, Any]):
@@ -144,5 +168,5 @@ def from_dict(cls: type, data: dict[str, Any]):
     return cls(**kwargs)
 
 
-__all__ = ["CertifiedConfig", "DataParams", "ExperimentParams", "ForecastParams", "RankerConfig", "RankerParams",
-           "WalkForwardParams", "from_dict"]
+__all__ = ["CertifiedConfig", "DataParams", "ExperimentParams", "ForecastParams", "ParamsIO", "RankerConfig",
+           "RankerParams", "WalkForwardParams", "from_dict", "load_params"]

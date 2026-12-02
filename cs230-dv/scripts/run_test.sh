@@ -1,17 +1,13 @@
 #!/bin/sh
-# The test years, 2021-01 to 2023-11. Run ONCE, from the main repo root, and only after
-# experiments/PREREGISTERED.md is filled in and committed. About 4 hours.
-# Needs data/processed/forecasts/deep_price_news_earn.npz from scripts/run_final_dev.sh.
-# The evaluation refuses to overwrite a finished test run.
-export PYTHONPATH=cs230-dv/src
-PY=.venv/bin/python
-F=data/processed/forecasts
-COMMON="--panel data/processed/panel/panel_1000.npz --news data/processed/panel/news.npz \
-  --earnings data/processed/earnings --forecasts $F/deep_price_news_earn.npz --har $F/har.npz \
-  --device cpu --workers 6 --ablations --test"
-
-echo "=== $(date '+%m-%d %H:%M') test, 500 stocks"
-$PY -m portfolio_ranker.panel.run cs230-dv/experiments/v2_test_500 $COMMON --top-n 500
-echo "=== $(date '+%m-%d %H:%M') test, 1000 stocks"
-$PY -m portfolio_ranker.panel.run cs230-dv/experiments/v2_test_1000 $COMMON
+# The test years, 2021-01 to 2023-11. Run ONCE, from cs230-dv/, and only after experiments/PREREGISTERED.md is
+# filled in and committed. Needs the forecasts from scripts/run_simple.sh. evaluate.py refuses a second test run.
+set -eu
+cd "$(dirname "$0")/.."
+PY=${PY:-../.venv/bin/python}
+for exp in simple_500 simple_1000; do
+  echo "=== $(date '+%m-%d %H:%M') test, $exp"
+  $PY train.py --model_dir "experiments/$exp" --split test --workers 6
+  $PY evaluate.py --model_dir "experiments/$exp" --split test --workers 6
+done
 echo "=== $(date '+%m-%d %H:%M') done"
+$PY synthesize_results.py --parent_dir experiments --split test --match avg_CE_pct

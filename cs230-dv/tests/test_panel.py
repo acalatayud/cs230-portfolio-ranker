@@ -285,12 +285,46 @@ def test_return_targets_are_industry_neutral_and_never_reach_past_their_limit(pa
 
 @pytest.mark.slow
 def test_panel_run_end_to_end(tmp_path):
+    from portfolio_ranker.panel.config import OURS_SIMPLE
     from portfolio_ranker.panel.run import main
-    main([str(tmp_path), "--synthetic", "--seeds", "1", "--wf-epochs", "1", "--wf-folds", "1", "--no-published"])
-    ce = pd.read_csv(tmp_path / "ce_by_goal.csv", index_col=0)
-    assert "Certified ranker v2 (ours)" in ce.index and np.isfinite(ce.to_numpy()).all()
-    cons = pd.read_csv(tmp_path / "consistency.csv").set_index("strategy")
-    assert cons.loc["Certified ranker v2 (ours)", "any"] == 0.0
+    metrics = main(["--model_dir", str(tmp_path), "--synthetic", "--threads", "1"])
+    for f in ["params.json", "train_val.log", "evaluate_val.log", "metrics_val.json", "val/summary.md",
+              "val/ce_by_goal.csv", "val/vs_ours.csv", "val/consistency.csv", "val/run.json", "val/train_run.json"]:
+        assert (tmp_path / f).exists(), f
+    ce = pd.read_csv(tmp_path / "val" / "ce_by_goal.csv", index_col=0)
+    assert OURS_SIMPLE in ce.index and np.isfinite(ce.to_numpy()).all()
+    cons = pd.read_csv(tmp_path / "val" / "consistency.csv").set_index("strategy")
+    assert cons.loc[OURS_SIMPLE, "any"] == 0.0
+    assert metrics[f"avg_CE_pct/{OURS_SIMPLE}"] == pytest.approx(100 * ce.loc[OURS_SIMPLE, "average"])
+
+
+@pytest.mark.slow
+def test_panel_train_then_evaluate_with_saved_models(tmp_path):
+    """train.py saves the learned models per year; evaluate.py reloads them (twice: same tables); the test split
+    runs once."""
+    from portfolio_ranker.cli import evaluate, train
+    from portfolio_ranker.panel.params import (
+        PanelDataParams,
+        PanelExperimentParams,
+        PanelPublishedParams,
+        PanelRankerParams,
+    )
+    PanelExperimentParams(data=PanelDataParams(synthetic=True),
+                          ranker=PanelRankerParams(ablations=True, seeds=1, wf_folds=1, wf_epochs=1),
+                          published=PanelPublishedParams(seeds=1, epochs=20)).save(tmp_path / "params.json")
+    flags = ["--model_dir", str(tmp_path), "--threads", "1"]
+    train.main(flags)
+    assert (tmp_path / "checkpoints" / "2015" / "index.json").exists()
+    evaluate.main(flags)
+    first = pd.read_csv(tmp_path / "val" / "per_goal.csv")
+    evaluate.main(flags)
+    pd.testing.assert_frame_equal(pd.read_csv(tmp_path / "val" / "per_goal.csv"), first)
+    assert "Learned ranker v2 (tilt, exposure and band heads trained)" in set(first.strategy)
+    assert {"DeepPPP + cash", "Simple, without the loss-limit controller"} <= set(first.strategy)
+    train.main([*flags, "--split", "test"])
+    evaluate.main([*flags, "--split", "test"])
+    with pytest.raises(SystemExit, match="once"):
+        evaluate.main([*flags, "--split", "test"])
 
 
 def test_news_build_keeps_panel_tickers_and_assigns_news_to_the_next_trading_day(tmp_path):

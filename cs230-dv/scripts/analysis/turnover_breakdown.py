@@ -1,7 +1,7 @@
 """Split the untrained certified ranker's weekly turnover into mix changes and exposure changes (validation).
 
-  PYTHONPATH=src python scripts/turnover_breakdown.py               cost-aware stock mix (the default since run 04)
-  PYTHONPATH=src python scripts/turnover_breakdown.py --cost-free   the cost-free mix (EXPERIMENTS.md section 10)
+  PYTHONPATH=src python scripts/analysis/turnover_breakdown.py               cost-aware stock mix (the default since run 04)
+  PYTHONPATH=src python scripts/analysis/turnover_breakdown.py --cost-free   the cost-free mix (EXPERIMENTS.md section 10)
 """
 import argparse
 import logging

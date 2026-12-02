@@ -35,8 +35,9 @@ pr-evaluate = "portfolio_ranker.cli.evaluate:main"
 pr-search = "portfolio_ranker.cli.search_hyperparams:main"
 pr-synthesize = "portfolio_ranker.cli.synthesize_results:main"
 pr-run = "portfolio_ranker.cli.run:main"
+pr-build-forecasts = "portfolio_ranker.cli.build_forecasts:main"
 pr-panel-earnings = "portfolio_ranker.panel.earnings:main"
-pr-panel-forecast = "portfolio_ranker.panel.forecast:main"
+pr-panel-news = "portfolio_ranker.panel.news_build:main"
 pr-panel-run = "portfolio_ranker.panel.run:main"
 
 [tool.setuptools.packages.find]
@@ -55,3 +56,6 @@ src = ["src", "tests"]
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP"]
 ignore = ["E731"]   # short lambdas are used for policies in tests
+
+[tool.ruff.lint.isort]
+known-first-party = ["portfolio_ranker"]   # same import order in every checkout (worktrees included)

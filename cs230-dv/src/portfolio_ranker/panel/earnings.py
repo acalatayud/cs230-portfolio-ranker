@@ -15,7 +15,7 @@ data/raw/edgar/companyfacts.zip (XBRL facts; optional, SUE is skipped without it
 data/processed/edgar/ticker_map.parquet (main repo src/build_edgar_map.py; needs pyarrow).
 Current tickers only (EDGAR's map), so delisted companies are missing: the panel is survivor-biased anyway.
 
-  python -m portfolio_ranker.panel.earnings --root .. --panel ../data/processed/panel/panel_1000.npz
+  python -m portfolio_ranker.panel.earnings              # --root defaults to the main repo (holds data/)
 """
 from __future__ import annotations
 
@@ -27,6 +27,8 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
+
+from .config import REPO_ROOT
 
 log = logging.getLogger(__name__)
 EPS_TAGS = ("EarningsPerShareDiluted", "EarningsPerShareBasic")
@@ -161,7 +163,7 @@ def panel_ciks(ticker_map: Path, tickers) -> dict[str, list[str]]:
 
 def main(argv=None) -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--root", type=Path, default=Path(".."), help="main repo root (holds data/raw, data/processed)")
+    ap.add_argument("--root", type=Path, default=REPO_ROOT, help="main repo root (holds data/raw, data/processed)")
     ap.add_argument("--panel", type=Path, default=None, help="panel whose tickers to cover (default: panel_1000)")
     ap.add_argument("--out", type=Path, default=None, help="default: <root>/data/processed/earnings")
     ap.add_argument("--industry-only", action="store_true", help="only write industry.csv (a few minutes)")

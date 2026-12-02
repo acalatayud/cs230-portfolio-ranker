@@ -215,9 +215,9 @@ def positions(T, weeks) -> tuple[int, int]:
 
 
 def walk_forward(T, P: Panel, year: int, cfg: CertifiedConfig, candidates: dict, fold_years: int, epochs: int,
-                 seeds: int, start: int = 0) -> tuple[str, int, pd.DataFrame]:
+                 seeds: int, start: int = 0, seed: int = 0) -> tuple[str, int, pd.DataFrame]:
     """Choose candidate and epoch count for evaluation year `year`: for each of the fold_years years before it,
-    train on all weeks ending before that year and score each epoch on it."""
+    train on all weeks ending before that year and score each epoch on it (seeds seed, ..., seed + seeds - 1)."""
     rows = []
     for fy in range(year - fold_years, year):
         fit = (start, positions(T, P.weeks_between(P.date(0), f"{fy - 1}-12-31"))[1])
@@ -226,7 +226,7 @@ def walk_forward(T, P: Panel, year: int, cfg: CertifiedConfig, candidates: dict,
             continue
         for name, over in candidates.items():
             c = replace(cfg, **over, max_epochs=epochs)
-            for s in range(seeds):
+            for s in range(seed, seed + seeds):
                 _, losses = train_policy(T, fit, c, s, held)
                 rows += [dict(eval_year=year, fold_year=fy, candidate=name, seed=s, epoch=e, loss=v)
                          for e, v in enumerate(losses)]

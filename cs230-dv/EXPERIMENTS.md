@@ -197,7 +197,7 @@ Checks: cash earns 1.7%/yr as in the milestone; the SPY + cash equity share `min
 100 / 70 / 35 / 18, which disagrees with both). Training on 2005 instead of 2010 halves the SPY ratio (2008 is
 included), so the baselines keep 2010–2017.
 
-## 3. Forecasters and diagnostics (`experiments/01_certified_first/`)
+## 3. Forecasters and diagnostics (`experiments/archive/01_certified_first/`)
 
 Rank IC on validation; train / random train-dev / dev / validation for the diagnosis (`diagnostics.csv`).
 
@@ -237,7 +237,7 @@ order-preserving adaptive-conformal controller keep two guarantees on the execut
 one; **(C2)** each investor's weekly loss-limit breach rate is at most `α + (log(1/L) + η)/(ηT)`. Tests check both on
 random networks and on adversarial return sequences (`tests/test_certified.py`).
 
-## 6. Certified ranker against everything (run 01, `experiments/01_certified_first/`)
+## 6. Certified ranker against everything (run 01, `experiments/archive/01_certified_first/`)
 
 | Strategy | γ=3 | γ=9 | γ=18 | γ=35 | ESG | γ=5\* | γ=26\* | Loss-averse (κ=0.2) |
 |---|---|---|---|---|---|---|---|---|
@@ -255,16 +255,16 @@ random networks and on adversarial return sequences (`tests/test_certified.py`).
 The published methods are fully invested by design, which is what sinks them for cautious investors. Removing the
 loss-limit controller cost 5–8 %/yr of CE in this run.
 
-## 7. The main repo's ranker, rerun (`experiments/panel_500/`, `scripts/main_panel/run_main_ranker_cpu.py`)
+## 7. The main repo's ranker, rerun (`experiments/archive/panel_500/`, `scripts/legacy/main_panel/run_main_ranker_cpu.py`)
 
 Main repo pipeline rebuilt from raw data (FNSPID prices, EDGAR, FRED); equal-returns plug-in Markowitz reproduced
 within 0.2 pp of the milestone (6.3 / −12.6 / −22.4 / −15.2 vs 6.1 / −12.5 / −22.2 / −15.1). `ranker_v0` rerun on CPU:
 −8.5 / −40.2 / −65.6 / −84.3 (milestone −12.5 / −37.2 / −50.0 / −50.0), turnover 58–82% a week.
-`scripts/main_panel/audit_main_ranker_cap.py`: the 10% cap was a training penalty only; at evaluation ranker_v0 held more than
+`scripts/legacy/main_panel/audit_main_ranker_cap.py`: the 10% cap was a training penalty only; at evaluation ranker_v0 held more than
 10% in one stock in 74% (γ=3) and 34% (γ=35) of weeks, up to 89% and 53%. Fixed in the main repo since (commit
 3976820).
 
-## 8. More history, risk-miss input, linear mix (run 02, `experiments/02_history_riskmiss_linear/`)
+## 8. More history, risk-miss input, linear mix (run 02, `experiments/archive/02_history_riskmiss_linear/`)
 
 Changes: ranker and HAR trained on 2005–2017 (2008 included); exposure input = log(realized / predicted variance)
 of the Markowitz mix over weeks t−13 to t−2; exposure adjustment bounded to e^±1.5; linear stock mix. Dev loss
@@ -272,7 +272,7 @@ of the Markowitz mix over weeks t−13 to t−2; exposure adjustment bounded to 
 0.055, attention mix 0.050 (previous version about 0.083). Validation did not follow: −0.0 / −5.0 / −10.7 / −10.2,
 about the same as run 01, and the untrained structure was the best certified variant.
 
-## 9. Walk-forward selection (run 03, `experiments/03_walkforward/`)
+## 9. Walk-forward selection (run 03, `experiments/archive/03_walkforward/`)
 
 For each candidate (learned; learned + fixed risk-miss rule `exposure × (realized/predicted)^−0.5`) and each year
 2014–2018: train on the years before, score 0–12 epochs on that year from cash; choose the lowest mean loss; train
@@ -285,9 +285,9 @@ once on 2005–2018. Training helped in 2014, 2016 and 2018 and hurt in 2017; th
 | Untrained | −4.5 |
 | Main baseline | −0.6 |
 
-## 10. Turnover and the cost-aware stock mix (run 04, `experiments/04_cost_aware_mix/`)
+## 10. Turnover and the cost-aware stock mix (run 04, `experiments/archive/04_cost_aware_mix/`)
 
-`scripts/turnover_breakdown.py` (untrained ranker, cost-free mix, validation): weekly turnover 26 / 24 / 22 / 13% for
+`scripts/analysis/turnover_breakdown.py` (untrained ranker, cost-free mix, validation): weekly turnover 26 / 24 / 22 / 13% for
 γ = 3 / 9 / 18 / 35, of which 24 / 22 / 18 / 11 points from the shared stock mix changing and 2 / 2 / 6 / 5 from
 exposure. Fix: the shared mix is taken from the cost-aware Markowitz portfolio (γ = 9, run along its own holdings),
 which trades only when the gain beats the cost. Walk-forward again chose the risk-miss rule with 1 epoch
@@ -306,7 +306,7 @@ Certified minus main baseline: +0.5 [−7, 12], −2.0 [−7, 3], −1.8 [−4, 
 inconsistent weeks 0% (15.3%); breaches 1.3% (1.8%); maximum drawdown 14% (15%). The untrained structure is again
 slightly better than the walk-forward choice on validation; the risk-miss rule hurt γ = 35 (−2.3 → −5.8).
 
-## 11. On the 500-stock panel (`scripts/main_panel/run_on_main_panel.py`, `experiments/panel_500/`)
+## 11. On the 500-stock panel (`scripts/legacy/main_panel/run_on_main_panel.py`, `experiments/archive/panel_500/`)
 
 Same data, backtest, base and bootstrap as the main repo; universe changes weekly (the shared mix is carried to
 the next week's stocks; leavers are sold). Four milestone investors; early stopping on 2018 (not walk-forward).
@@ -327,7 +327,7 @@ GRU-based main baseline or its newer rankers (needs the GPU forecasts).
 ## 12. Ours against the baseline and the published papers, paired tests
 
 Ours minus each strategy, paired 4-week block bootstrap on the same weeks (`experiments/05_vs_papers/vs_ours.csv`,
-`experiments/panel_500/panel_vs_ours.csv`). `*` = interval excludes zero.
+`experiments/archive/panel_500/panel_vs_ours.csv`). `*` = interval excludes zero.
 
 **37 stocks** (same run as section 10; CE of the papers in section 10):
 
@@ -355,10 +355,10 @@ Ours is ahead of both papers in every comparison (16 of 16 on 37 stocks, 4 of 4 
 that include March 2020, only the most cautious investor's gap is significant (37 stocks). Cash still beats every
 strategy for the most cautious investors in this window (1.7 %/yr).
 
-## 13. Universe size: 100, 500 and 1000 stocks (`experiments/size_study/`)
+## 13. Universe size: 100, 500 and 1000 stocks (`experiments/archive/size_study/`)
 
 The top N common stocks by median 60-day dollar volume each week, as in the main repo (`build_panel.py`): 100 = the
-first 100 of the 500-stock universe; 1000 = the panel rebuilt with N = 1000 (`scripts/main_panel/build_panel_n.py`, 1,802
+first 100 of the 500-stock universe; 1000 = the panel rebuilt with N = 1000 (`scripts/legacy/main_panel/build_panel_n.py`, 1,802
 different stocks). Same code, weeks, backtest and bootstrap at every size. Average CE over the four investors:
 
 | Universe | Markowitz (equal returns) | DeepPPP | **Certified (ours)** | Ours − Markowitz | Ours − DeepPPP |
@@ -406,10 +406,10 @@ The code follows the CS230 layout (README): an experiment is a directory with a 
 .venv/bin/python train.py --model_dir experiments/base_model
 .venv/bin/python evaluate.py --model_dir experiments/base_model --split val    # tables in experiments/base_model/val/
 # 500-stock panel: from the main repo root, after its pipeline has built data/processed/panel/panel.npz
-PYTHONPATH=src:cs230-dv/src .venv/bin/python cs230-dv/scripts/main_panel/run_on_main_panel.py OUT_DIR --seeds 3
+PYTHONPATH=src:cs230-dv/src .venv/bin/python cs230-dv/scripts/legacy/main_panel/run_on_main_panel.py OUT_DIR --seeds 3
 # other universe sizes: --top-n 100, or build a 1000-stock panel and pass it
-PYTHONPATH=src .venv/bin/python cs230-dv/scripts/main_panel/build_panel_n.py 1000 data/processed/panel/panel_1000.npz
-PYTHONPATH=src:cs230-dv/src .venv/bin/python cs230-dv/scripts/main_panel/run_on_main_panel.py OUT_DIR \
+PYTHONPATH=src .venv/bin/python cs230-dv/scripts/legacy/main_panel/build_panel_n.py 1000 data/processed/panel/panel_1000.npz
+PYTHONPATH=src:cs230-dv/src .venv/bin/python cs230-dv/scripts/legacy/main_panel/run_on_main_panel.py OUT_DIR \
     --panel data/processed/panel/panel_1000.npz
 ```
 
@@ -539,8 +539,8 @@ What the previews show:
 - Giving DeepPPP a cash option closes most of the earlier gap to it (-15.6 to -5.2 on 1000 stocks).
 - No strategy is significantly better than cash over these 286 weeks.
 
-Pending: the final runs with 3-seed forecasters and 3-seed policies (`v2_dev_500/`, `v2_dev_1000/`,
-`v2_dev_1000_cost25/`), then the test years once.
+Pending: the final runs with 3-seed forecasters and 3-seed policies (`v2_500/val/`, `v2_1000/val/`,
+`v2_1000_cost25/val/`; produced as `v2_dev_*` before the restructuring), then the test years once.
 
 ### 18.7 What the previews exposed, and the fix: a skill gate (guarantee C3) and a new return forecaster
 

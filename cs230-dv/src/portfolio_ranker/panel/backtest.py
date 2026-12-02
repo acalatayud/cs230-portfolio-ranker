@@ -10,9 +10,8 @@ import numpy as np
 import pandas as pd
 
 from ..goals import Goal
+from .config import COST
 from .data import Panel
-
-COST = 0.001                            # 10 bp per unit of turnover
 
 
 def hold_week(x: np.ndarray, r: np.ndarray, rf: np.ndarray):

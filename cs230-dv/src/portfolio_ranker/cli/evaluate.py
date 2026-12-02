@@ -3,6 +3,7 @@ strategy, write the result tables and metrics_<split>.json.
 
   python evaluate.py --model_dir experiments/base_model --split val
   python evaluate.py --model_dir experiments/base_model --split test     # once, at the end (CS230)
+  python evaluate.py --model_dir experiments/v2_500 --split val --workers 6   # stage 2 (panel), see cli/panel.py
 
 The test split refuses to run twice for the same experiment unless --force is given.
 """
@@ -20,9 +21,11 @@ from ..evaluation.backtest import run_backtests
 from ..evaluation.forecasts import diagnostics_table, evaluate_return_models, evaluate_risk_model
 from ..evaluation.reporting import headline_metrics, log_headline, save_tables
 from ..evaluation.stats import Comparison, compare
+from ..panel.params import PanelExperimentParams, PanelForecastParams
 from ..params import ExperimentParams
 from ..strategies.registry import build_strategies, experiment_goals
 from ..utils import fingerprint, save_dict_to_json, set_logger, set_seed, write_manifest
+from .panel import add_runtime_args, evaluate_panel, runtime_from
 from .train import load_params
 
 log = logging.getLogger(__name__)
@@ -35,6 +38,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     ap.add_argument("--split", default="val", choices=["val", "test"])
     ap.add_argument("--force", action="store_true", help="allow evaluating on the test split again")
     ap.add_argument("-v", "--verbose", action="store_true")
+    add_runtime_args(ap)
     return ap.parse_args(argv)
 
 
@@ -57,12 +61,16 @@ def evaluate(model_dir: Path, params: ExperimentParams, market: Market, split: s
     return comparison
 
 
-def main(argv: list[str] | None = None) -> Comparison:
+def main(argv: list[str] | None = None):
     args = parse_args(argv)
     if args.split == "test" and (args.model_dir / "metrics_test.json").exists() and not args.force:
         raise SystemExit(f"{args.model_dir} was already evaluated on the test split; the test set is used once "
                          "(pass --force to override)")
     params = load_params(args.model_dir)
+    if isinstance(params, PanelForecastParams):
+        raise SystemExit(f"{args.model_dir} describes forecasters: build_forecasts.py scores them")
+    if isinstance(params, PanelExperimentParams):
+        return evaluate_panel(args.model_dir, params, args.split, runtime_from(args), args.force, args.verbose)
     set_logger(args.model_dir / f"evaluate_{args.split}.log", args.verbose)
     set_seed(params.seed)
     started = time.time()

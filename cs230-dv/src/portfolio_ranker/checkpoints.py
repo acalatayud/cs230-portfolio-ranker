@@ -13,7 +13,6 @@ from pathlib import Path
 
 import joblib
 import numpy as np
-import torch
 from torch import nn
 
 from .model.certified import CertifiedPolicy
@@ -22,7 +21,7 @@ from .model.published import DeepPPPNet, DLPONet
 from .training.forecasters import FittedReturns, FittedRisk
 from .training.published import PublishedModels
 from .training.ranker import TrainedRankers, TrainedVariant
-from .utils import load_checkpoint, save_checkpoint
+from .utils import load_net, save_net
 
 ARCHITECTURES: dict[str, type[nn.Module]] = {c.__name__: c for c in (CertifiedPolicy, GoalRanker, DeepPPPNet, DLPONet)}
 
@@ -50,18 +49,8 @@ def _slug(name: str) -> str:
     return re.sub(r"[^a-z0-9]+", "_", name.lower()).strip("_")
 
 
-def _save_net(net: nn.Module, folder: Path, filename: str, **meta) -> str:
-    save_checkpoint({"arch": type(net).__name__, "init_kwargs": net.init_kwargs, "state_dict": net.state_dict(),
-                     **meta}, folder / filename)
-    return filename
-
-
-def _load_net(folder: Path, filename: str) -> nn.Module:
-    state = load_checkpoint(folder / filename)
-    with torch.random.fork_rng():                       # building a net must not move the global RNG
-        net = ARCHITECTURES[state["arch"]](**state["init_kwargs"])
-    net.load_state_dict(state["state_dict"])
-    return net.eval()
+def _load(folder: Path, filename: str) -> nn.Module:
+    return load_net(folder, filename, ARCHITECTURES)
 
 
 def save_trained(model_dir: Path, trained: TrainedExperiment) -> None:
@@ -70,19 +59,19 @@ def save_trained(model_dir: Path, trained: TrainedExperiment) -> None:
     index: dict = {"variants": [], "deep_ppp": {}, "dlpo": []}
     if trained.rankers is not None:
         for v in trained.rankers.variants:
-            files = [_save_net(n, folder, f"{_slug(v.name)}_s{s}.pt", variant=v.name, kind=v.kind, config=v.config,
+            files = [save_net(n, folder, f"{_slug(v.name)}_s{s}.pt", variant=v.name, kind=v.kind, config=v.config,
                                seed=s) for s, n in enumerate(v.nets)]
             index["variants"].append({"name": v.name, "kind": v.kind, "config": v.config, "files": files})
         index["ranker_choice"] = trained.rankers.choice
     if trained.published is not None:
         for goal, nets in trained.published.deep_ppp.items():
-            index["deep_ppp"][goal] = [_save_net(n, folder, f"deep_ppp_{_slug(goal)}_s{s}.pt", seed=s)
+            index["deep_ppp"][goal] = [save_net(n, folder, f"deep_ppp_{_slug(goal)}_s{s}.pt", seed=s)
                                        for s, n in enumerate(nets)]
-        index["dlpo"] = [_save_net(n, folder, f"dlpo_s{s}.pt", seed=s) for s, n in enumerate(trained.published.dlpo)]
+        index["dlpo"] = [save_net(n, folder, f"dlpo_s{s}.pt", seed=s) for s, n in enumerate(trained.published.dlpo)]
         index["dlpo_scale"] = trained.published.dlpo_scale
         for key, models in (("deep_ppp_cash", trained.published.deep_ppp_cash),
                             ("dlpo_cash", trained.published.dlpo_cash)):
-            index[key] = {goal: [_save_net(n, folder, f"{key}_{_slug(goal)}_s{s}.pt", seed=s)
+            index[key] = {goal: [save_net(n, folder, f"{key}_{_slug(goal)}_s{s}.pt", seed=s)
                                  for s, n in enumerate(nets)] for goal, nets in models.items()}
     (folder / "index.json").write_text(json.dumps(index, indent=2) + "\n")
     joblib.dump({"risk": trained.risk, "returns": trained.returns, "spy_ratio": trained.spy_ratio,
@@ -98,14 +87,14 @@ def load_trained(model_dir: Path) -> TrainedExperiment:
     index = json.loads((folder / "index.json").read_text())
     rankers = published = None
     if index["variants"]:
-        variants = [TrainedVariant(v["name"], v["kind"], [_load_net(folder, f) for f in v["files"]], v["config"])
+        variants = [TrainedVariant(v["name"], v["kind"], [_load(folder, f) for f in v["files"]], v["config"])
                     for v in index["variants"]]
         rankers = TrainedRankers(variants, history=None, choice=index.get("ranker_choice", {}))
     if index["dlpo"]:
-        deep_ppp = {g: [_load_net(folder, f) for f in files] for g, files in index["deep_ppp"].items()}
-        cash = {key: {g: [_load_net(folder, f) for f in files] for g, files in index.get(key, {}).items()}
+        deep_ppp = {g: [_load(folder, f) for f in files] for g, files in index["deep_ppp"].items()}
+        cash = {key: {g: [_load(folder, f) for f in files] for g, files in index.get(key, {}).items()}
                 for key in ("deep_ppp_cash", "dlpo_cash")}
-        published = PublishedModels(deep_ppp, [_load_net(folder, f) for f in index["dlpo"]], index["dlpo_scale"],
+        published = PublishedModels(deep_ppp, [_load(folder, f) for f in index["dlpo"]], index["dlpo_scale"],
                                     **cash)
     return TrainedExperiment(fitted["risk"], fitted["returns"], fitted["spy_ratio"], rankers, published,
                              fitted["policy"])

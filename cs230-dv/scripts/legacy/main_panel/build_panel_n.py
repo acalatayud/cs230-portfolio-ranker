@@ -2,7 +2,7 @@
 
 Same rules as the main repo's src/build_panel.py (top N common stocks by median 60-day dollar volume, information up
 to each decision only); writes to OUT instead of data/processed/panel/panel.npz. From the main repo root:
-  PYTHONPATH=src .venv/bin/python cs230-dv/scripts/main_panel/build_panel_n.py 1000 data/processed/panel/panel_1000.npz
+  PYTHONPATH=src .venv/bin/python cs230-dv/scripts/legacy/main_panel/build_panel_n.py 1000 data/processed/panel/panel_1000.npz
 """
 import sys
 

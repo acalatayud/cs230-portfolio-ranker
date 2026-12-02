@@ -1,0 +1,23 @@
+{
+  "pipeline": "panel_forecast",
+  "seed": 0,
+  "synthetic": false,
+  "panel": "panel/panel_1000.npz",
+  "news": null,
+  "earnings": null,
+  "industry": null,
+  "output": null,
+  "har_output": "forecasts/har.npz",
+  "har_only": false,
+  "return_forecast": false,
+  "seeds": 3,
+  "first_year": 2012,
+  "last_year": null,
+  "score_until": 2020,
+  "max_epochs": 30,
+  "patience": 4,
+  "weeks_per_batch": 4,
+  "lr": 0.001,
+  "hidden": 64,
+  "dropout": 0.1
+}

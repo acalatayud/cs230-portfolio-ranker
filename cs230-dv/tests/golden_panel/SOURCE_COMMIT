@@ -1,0 +1,8 @@
+99bb2397ba17efbf748b0a2495964c07cc25efbd
+Stage-2 (panel/) reference outputs on the synthetic panel, produced by tests/golden_panel/regenerate_from_commit.sh
+with the code of the commit above: the last commit before the CS230 restructuring (params.json, train/evaluate
+split, checkpoints), i.e. the code that produced the v2 results. (It is the first commit that also holds
+src/portfolio_ranker/data/, which an unanchored .gitignore had kept out of earlier commits.)
+The restructured pipeline must reproduce these files (tests/test_golden_panel.py). Any later change to them must be
+deliberate: regenerate with `python tests/test_golden_panel.py --regenerate` and say why here and in the commit
+message.

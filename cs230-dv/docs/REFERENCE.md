@@ -29,8 +29,25 @@ Details that used to be in the README: output files, the rules against look-ahea
 | `weekly.csv` | Weekly return, score and turnover of every strategy and investor |
 | `run.json` | Manifest of the evaluation |
 
-Stage 2 (`panel/run.py`) writes the same kind of tables, plus `summary.md`, `consistency.csv`, `ce_by_year.csv`,
-`ranker_choices.csv` and `skill_gate.csv`. Weights and logs are not committed; tables and manifests are.
+## Output files (stage 2)
+
+A panel experiment (`"pipeline": "panel"`) is rolling-origin: each evaluation year has its own models, trained on
+the years before it, so `train.py` and `evaluate.py` both take `--split val|test`.
+
+| File | Written by | Contents |
+|---|---|---|
+| `checkpoints/<year>/` | `train.py` | Learned variants and DeepPPP networks for that evaluation year, and `index.json` (chosen candidate, epochs, files). The simple policy has none. |
+| `train_<split>.log`, `evaluate_<split>.log` | both | Everything printed |
+| `<split>/ranker_choices.csv`, `<split>/ranker_selection.csv` | `train.py` | Walk-forward choice per year and variant, and every candidate's scores |
+| `<split>/train_run.json`, `<split>/run.json` | both | Manifests: params, runtime flags, data fingerprint, code fingerprint, git commit, package versions |
+| `<split>/summary.md` | `evaluate.py` | Start here: CE per investor, ours minus each strategy, consistency, skill gate |
+| `<split>/ce_by_goal.csv`, `ce_by_year.csv`, `per_goal.csv`, `deltas.csv`, `vs_ours.csv`, `consistency.csv`, `skill_gate.csv`, `weekly.csv.gz` | `evaluate.py` | See `panel/reporting.py` |
+| `metrics_<split>.json` | `evaluate.py` | Headline numbers for `synthesize_results.py`: average CE per strategy, ours minus each (with interval), consistency violations |
+
+A forecaster experiment (`"pipeline": "panel_forecast"`) writes its forecast file under the data root, and in its
+folder `forecast_training.csv`, `forecast_scores.csv`, `checkpoints/<year>/`, `train.log` and `run.json`.
+
+Weights, logs and `weekly.csv.gz` are not committed; tables and manifests are.
 
 ## Rules against look-ahead
 
@@ -45,7 +62,8 @@ Stage 2 (`panel/run.py`) writes the same kind of tables, plus `summary.md`, `con
 - A random 10% of stage 1's training weeks is held out as the train-dev set, for diagnostics only.
 
 Stage 1 splits: train 2010-2017 (history from 2005), dev 2018, validation 2019-01 to 2020-06, test 2021-2023.
-Stage 2: development 2015-01 to 2020-06, test 2021-01 to 2023-11.
+Stage 2: development 2015-01 to 2020-06 (`--split val`, `panel/config.py: VAL_YEARS`), test 2021-01 to 2023-11
+(`--split test`, `TEST_YEARS`).
 
 ## Metrics
 
@@ -57,6 +75,9 @@ Stage 2: development 2015-01 to 2020-06, test 2021-01 to 2023-11.
 ## How the ranker keeps its guarantees
 
 Code: `model/certified.py`, `model/controller.py`, `training/certified.py`; on the panel, `panel/policy.py`.
+The simple policy (`panel/simple.py`) is the same structure with every learned head at its neutral value: the
+shared mix is the cost-aware Markowitz portfolio itself, the share invested is the Merton share `rho / gamma`
+(lowered for loss aversion), and there is no risk-miss input. The guarantees below hold for it unchanged.
 
 | Step | What it does |
 |---|---|
@@ -86,7 +107,7 @@ number of epochs is chosen walk-forward on earlier years, and may be zero.
 |---|---|
 | Cash; SPY + cash | Sanity checks. SPY + cash invests `min(1, ratio / gamma)`, with the ratio from earlier years. |
 | Markowitz with Ledoit-Wolf, HAR or deep risk | Cost-aware, at most 10% in one stock; equal expected returns unless a return forecast is added. With the deep risk forecast it is the strongest baseline. |
-| Markowitz + deep returns | Expected return = market mean + IC x volatility x the forecast's z-score. The IC is last year's, or with the skill gate the long-run IC while the gate is open. |
+| Markowitz + deep returns | Expected return = market mean + IC x volatility x the forecast's z-score. The IC is last year's, or with the skill gate the long-run IC while the gate is open. On the panel only with `data.use_return_forecast`. |
 | DeepPPP (Simon, Weibels and Zimmermann 2025) | Deep Parametric Portfolio Policies: equal weights plus a network's tilt on stock characteristics, trained on the investor's utility, one network per investor. Fully invested as published. Code: `model/published.py`, `training/published.py`; on the panel, `panel/policy.py`. |
 | DeepPPP + cash | Our extension: the stock mix times a learned invested share that reads the market features. |
 | DLPO (Zhang, Zohren and Roberts 2020) | LSTM over 50 days of all stocks' returns to softmax weights, trained on the Sharpe ratio; one portfolio for all investors. Stage 1 only, since it needs a fixed stock list. |
@@ -96,5 +117,10 @@ and early stopping as our ranker. They are not the authors' code.
 
 ## Adding a strategy
 
-Implement `strategies.base.Strategy` (`name`, `goal_aware`, `weights(...)`), add it to `build_strategies` in
-`strategies/registry.py`, and add a test in `tests/test_strategies.py`.
+Stage 1: implement `strategies.base.Strategy` (`name`, `goal_aware`, `weights(...)`), add it to
+`build_strategies` in `strategies/registry.py`, and add a test in `tests/test_strategies.py`.
+
+Stage 2: a policy for every investor at once is a `Variant` in `panel/experiment.py` (`simple_variants` /
+`learned_variants`). A model with the `CertifiedPolicy` interface (`mix`, `exposure`, `bands`; see
+`panel/simple.py`) runs through `policy.decide` and keeps C1 and C2. A baseline that decides each investor
+separately is a `policy(week, holdings, goal) -> weights` function for `panel/backtest.backtest`.

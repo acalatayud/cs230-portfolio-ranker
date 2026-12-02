@@ -8,7 +8,7 @@ Same definitions as the main repo (src/build_news.py + src/finbert_news.py), whi
   3. per (day, ticker): mean of p_pos - p_neg, log(1 + count), has news, with news dated D assigned to the first
      trading day strictly after D (no look-ahead)          -> data/processed/panel/news.npz (+ days, tickers)
 
-  python -m portfolio_ranker.panel.news_build --root . --panel data/processed/panel/panel_1000.npz
+  python -m portfolio_ranker.panel.news_build             # --root defaults to the main repo (holds data/)
 """
 from __future__ import annotations
 
@@ -20,6 +20,8 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 import torch
+
+from .config import REPO_ROOT
 
 log = logging.getLogger(__name__)
 PART = 100_000
@@ -103,7 +105,7 @@ def aggregate(news: pd.DataFrame, scores: pd.DataFrame, days: pd.DatetimeIndex, 
 
 def main(argv=None) -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--root", type=Path, default=Path(".."), help="main repo root")
+    ap.add_argument("--root", type=Path, default=REPO_ROOT, help="main repo root")
     ap.add_argument("--panel", type=Path, default=None, help="default: <root>/data/processed/panel/panel_1000.npz")
     ap.add_argument("--model", default="ProsusAI/finbert", help="Hugging Face name or local folder")
     ap.add_argument("--device", default="auto", help="auto | cuda | mps | cpu")

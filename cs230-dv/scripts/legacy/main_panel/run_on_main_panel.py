@@ -6,7 +6,7 @@ block bootstrap as the main repo; the model, bands and controller come unchanged
 next week's stocks and positions that leave the universe are sold.
 
 Run from the main repo root with its environment:
-  PYTHONPATH=src:cs230-dv/src .venv/bin/python cs230-dv/scripts/main_panel/run_on_main_panel.py OUT_DIR [--seeds 3]
+  PYTHONPATH=src:cs230-dv/src .venv/bin/python cs230-dv/scripts/legacy/main_panel/run_on_main_panel.py OUT_DIR [--seeds 3]
 """
 import argparse
 import logging

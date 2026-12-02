@@ -1,5 +1,5 @@
-"""Weekly arrays for the learned portfolio policies (ranker and published baselines) and the goal vector. Inputs use data up to the decision
-date only; next week's returns are the training signal, never an input."""
+"""Weekly arrays for the learned portfolio policies (ranker and published baselines) and the goal vector. Inputs use
+data up to the decision date only; next week's returns are the training signal, never an input."""
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -9,9 +9,9 @@ import pandas as pd
 
 from ..config import COST, HORIZON, MAX_W
 from ..covariance import full_covariance
+from ..goals import Goal, is_excluded
 from ..model.base_qp import BaseQP
 from .features import MARKET_FEATURES, TAB_FEATURES, holding_days, holding_window
-from ..goals import Goal, is_excluded
 
 STOCK_COLS = [f"{c}_cs" for c in TAB_FEATURES]           # plus ranked log forecast volatility
 MARKET_COLS = [f"{c}_z" for c in MARKET_FEATURES]

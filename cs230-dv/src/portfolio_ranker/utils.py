@@ -18,7 +18,8 @@ import pandas as pd
 
 from . import __version__, config
 
-PACKAGES = ["numpy", "pandas", "scipy", "scikit-learn", "pyportfolioopt", "cvxpy", "torch", "yfinance"]
+PACKAGES = ["numpy", "pandas", "scipy", "scikit-learn", "pyportfolioopt", "cvxpy", "clarabel", "torch", "yfinance",
+            "transformers", "pyarrow"]
 
 
 def set_seed(seed: int) -> None:
@@ -68,15 +69,34 @@ def save_checkpoint(state: dict, path: Path) -> None:
     torch.save(state, path)
 
 
-def load_checkpoint(path: Path, model=None) -> dict:
+def load_checkpoint(path: Path, model=None, map_location=None) -> dict:
     """Load a checkpoint saved by save_checkpoint; restores model weights if a model is given."""
     import torch
     if not Path(path).exists():
         raise FileNotFoundError(f"no checkpoint at {path}")
-    state = torch.load(path, weights_only=False)
+    state = torch.load(path, weights_only=False, map_location=map_location)
     if model is not None:
         model.load_state_dict(state["state_dict"])
     return state
+
+
+def save_net(net, folder: Path, filename: str, **meta) -> str:
+    """One network as <folder>/<filename>: class name, constructor arguments and weights (on the CPU, so it loads
+    on any device). Returns filename."""
+    weights = {k: v.detach().cpu() for k, v in net.state_dict().items()}
+    save_checkpoint({"arch": type(net).__name__, "init_kwargs": net.init_kwargs, "state_dict": weights, **meta},
+                    folder / filename)
+    return filename
+
+
+def load_net(folder: Path, filename: str, architectures: dict, device: str = "cpu"):
+    """A network saved by save_net, rebuilt from `architectures` ({class name: class}), in eval mode."""
+    import torch
+    state = load_checkpoint(folder / filename, map_location="cpu")
+    with torch.random.fork_rng():                       # building a net must not move the global RNG
+        net = architectures[state["arch"]](**state["init_kwargs"])
+    net.load_state_dict(state["state_dict"])
+    return net.to(device).eval()
 
 
 def fingerprint(*frames: pd.DataFrame) -> str:
@@ -85,6 +105,22 @@ def fingerprint(*frames: pd.DataFrame) -> str:
     for df in frames:
         h.update(pd.util.hash_pandas_object(df, index=True).to_numpy().tobytes())
         h.update(",".join(map(str, df.columns)).encode())
+    return h.hexdigest()[:16]
+
+
+def file_fingerprint(*paths: Path | None) -> str:
+    """Short hash of input files (a directory: every file in it), so a result can be matched to its data."""
+    h = hashlib.sha256()
+    for p in paths:
+        if p is None:
+            continue
+        p = Path(p)
+        for f in sorted(p.rglob("*")) if p.is_dir() else [p]:
+            if f.is_file():
+                h.update(f.name.encode())
+                with open(f, "rb") as fh:
+                    for chunk in iter(lambda: fh.read(1 << 20), b""):
+                        h.update(chunk)
     return h.hexdigest()[:16]
 
 
@@ -121,8 +157,10 @@ def _versions() -> dict[str, str | None]:
 
 
 def write_manifest(out_dir: Path, args: dict, data_hash: str, started: float, extra: dict | None = None,
-                   name: str = "run.json") -> Path:
-    """Write a manifest next to the results: what was run, on which data, code and environment."""
+                   name: str = "run.json", config_module=None) -> Path:
+    """Write a manifest next to the results: what was run, on which data, code and environment.
+    config_module: the module of fixed settings to record (default: config.py, stage 1)."""
+    config_module = config_module or config
     manifest = {
         "time": time.strftime("%Y-%m-%d %H:%M:%S"),
         "runtime_s": round(time.time() - started, 1),
@@ -132,7 +170,7 @@ def write_manifest(out_dir: Path, args: dict, data_hash: str, started: float, ex
         "git_commit": _git_commit(Path(__file__).parent),
         "code_fingerprint": code_fingerprint(),
         "data_fingerprint": data_hash,
-        "config": {k: getattr(config, k) for k in dir(config) if k.isupper()},
+        "config": {k: getattr(config_module, k) for k in dir(config_module) if k.isupper()},
         "python": platform.python_version(),
         "platform": platform.platform(),
         "packages": _versions(),
