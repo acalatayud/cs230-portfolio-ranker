@@ -12,7 +12,7 @@ it is compared with, and how to run the code.
 | Stage | Data | Where | Status |
 |---|---|---|---|
 | 1 | 37 large US stocks, prices only | top-level scripts, `experiments/base_model/` | done |
-| 2 ("v2") | 500 and 1000 most traded US stocks, with FinBERT news and SEC earnings | `src/portfolio_ranker/panel/` | development runs done (3 seeds); test years pending |
+| 2 ("v2") | 500 and 1000 most traded US stocks, with FinBERT news and SEC earnings | `src/portfolio_ranker/panel/` | done: development runs and the 2021-2023 test, 3 seeds |
 
 ## The model
 
@@ -26,7 +26,8 @@ it is compared with, and how to run the code.
 | Policy, trained ("certified ranker") | The same structure with learned adjustments: a linear score over 18 stock features shifts the mix, and two small networks (8 -> 32 -> outputs, ReLU) adjust the share invested and the band. | 760 |
 
 Both forecasters are retrained every January on earlier years only, so every forecast is out of sample. The
-structure alone scores best; the trained version is reported beside it.
+policy is reported both ways: the structure alone scored best on the development years, the trained version
+on the test years.
 
 **Three guarantees, by construction:**
 - **C1.** A more cautious investor never holds more of any stock than a less cautious one.
@@ -42,7 +43,7 @@ structure alone scores best; the trained version is reported beside it.
 | Markowitz + HAR risk | With a classical volatility forecast | |
 | Markowitz + deep risk | With our GRU risk forecast | The strongest baseline, and the one we compare against |
 | Markowitz + deep risk + deep returns | Also with our return forecast, with and without the skill gate | |
-| DeepPPP | Deep Parametric Portfolio Policies (Simon, Weibels and Zimmermann, 2025): a network tilts an equal-weight portfolio by stock characteristics, trained on the investor's utility, one network per investor | Our reimplementation, not the authors' code. As published it is always fully invested. |
+| DeepPPP | Deep Parametric Portfolio Policies (Simon, Weibels and Zimmermann, Management Science 2026; working paper 2023): a network tilts an equal-weight portfolio by stock characteristics, trained on the investor's utility, one network per investor | Our reimplementation, not the authors' code. As published it is always fully invested. |
 | DeepPPP + cash | The same with a learned cash share | Our extension, added so the comparison is not decided by cash alone |
 | DLPO | LSTM portfolio (Zhang, Zohren and Roberts, 2020), trained on the Sharpe ratio | Stage 1 only: it needs a fixed list of stocks |
 
@@ -58,34 +59,39 @@ structure alone scores best; the trained version is reported beside it.
 | Choosing epochs by walk-forward over earlier years, not on one year | Better for 6 of 8 investors; picks 0 to 6 epochs | Yes |
 | Starting from a cost-aware Markowitz mix | Weekly turnover from 16% to 4% | Yes |
 | 100, 500 and 1000 stocks | 1000 slightly better than 500 | 500 and 1000 |
-| GRU risk forecaster | Beats HAR in 9 of 9 years | Yes |
+| GRU risk forecaster | Beats HAR in 12 of 12 years, including the three test years | Yes |
 | GRU return forecaster on raw returns | Rank correlation +0.012; hurts Markowitz after costs | Replaced |
 | GRU return forecaster on industry-neutral returns, 1 and 4 weeks | Rank correlation +0.020; still does not pay after costs | Reported |
 | Skill gate on the return forecast | Mixed: it cut Markowitz's loss from the forecast in two runs and added to it in one; no effect on our policy | As a safeguard |
-| Training the policy against leaving it untrained | The untrained structure scores higher in both universes (+1.9 against +1.3, and +2.9 against +1.8) | Structure only is the headline |
-| FinBERT news and earnings as inputs | Improve the risk forecast in 8 of 9 years; do not improve the portfolios | Reported both ways |
+| Training the policy against leaving it untrained | Development: untrained is higher (+1.9 against +1.3, and +2.9 against +1.8). Test: trained is higher (-4.5 against -6.1, and -4.4 against -8.4) | Both reported; untrained was pre-registered as primary |
+| FinBERT news and earnings as inputs | Improve the risk forecast in 8 of 9 years. In the portfolios: no effect in development; on the test, earnings +0.9, news none | Reported both ways |
 | 25 bp trading cost beyond the 500 most traded stocks | The lead on 1000 stocks is unchanged | Reported |
 
 Not tested: other forecaster sizes, LSTM or CNN forecasters on the panel, fine-tuning FinBERT, monthly
 rebalancing.
 
-## Results so far
+## Results
 
-Development runs, 3 seeds, 2015-01 to 2020-06. CE is the risk-adjusted return per investor in % per year,
-averaged over seven investors.
+CE is the risk-adjusted return per investor in % per year, averaged over seven investors. 3 seeds.
+Development is 2015-01 to 2020-06. The test is 2021-01 to 2023-12, run once after the comparison was fixed in
+`experiments/PREREGISTERED.md`.
 
-| Strategy | 500 stocks | 1000 stocks | Consistency violations |
-|---|---|---|---|
-| Ours, structure only | +1.9 | +2.9 | 0% |
-| Ours, trained | +1.3 | +1.8 | 0% |
-| Markowitz + deep risk | +0.7 | +0.3 | 94% |
-| DeepPPP + cash | -6.5 | -4.5 | 95% |
-| DeepPPP as published | -14.0 | -14.8 | 98% |
+| Strategy | Development, 500 | Development, 1000 | Test, 500 | Test, 1000 | Consistency violations |
+|---|---|---|---|---|---|
+| All cash | +1.1 | +1.1 | +2.2 | +2.2 | |
+| Ours, structure only | +1.9 | +2.9 | -6.1 | -8.4 | 0% |
+| Ours, trained | +1.3 | +1.8 | -4.5 | -4.4 | 0% |
+| Markowitz + deep risk | +0.7 | +0.3 | -7.2 | -7.7 | 91-94% |
+| DeepPPP + cash | -6.5 | -4.5 | -2.3 | -1.1 | 95-98% |
+| DeepPPP as published | -14.0 | -14.8 | -15.4 | -12.3 | 98-100% |
 
-Structure only minus Markowitz + deep risk on 1000 stocks: +2.6, with a 95% interval of -0.5 to +6.6. That is
-not significant on average, but it is ahead in 6 of 6 years, and the gain is significant for the most cautious
-investor (+5.9, interval +2.3 to +9.8). Aggressive investors do slightly better with Markowitz. The test years
-(2021-2023) have not been run.
+- **The guarantee holds on the test years:** 0% consistency violations, against 85-100% for the others.
+- **Pre-registered comparison** (structure only minus Markowitz + deep risk, test, 500 stocks): +1.1, with a
+  95% interval of -0.8 to +3.1. Positive and not significant, as predicted. On 1000 stocks: -0.7 (-3.9 to +3.2).
+- **The trained policy** is above every Markowitz version in all four runs. On the test its lead over
+  Markowitz + deep risk is +2.8 (+0.4 to +5.4) on 500 stocks. This was a secondary comparison.
+- **No stock strategy beat cash on the test years**, and DeepPPP with a cash share scored above ours, within
+  noise.
 
 ## Setup
 
@@ -154,7 +160,8 @@ For a quick look, run one step with 1 seed (about an hour each):
   --har data/processed/forecasts/har.npz --seeds 1 --published-seeds 1 --device cpu --workers 6
 ```
 
-**4. The test years, once.** Fill in and commit `experiments/PREREGISTERED.md`, then:
+**4. The test years.** These were run once, after `experiments/PREREGISTERED.md` was committed.
+The script refuses to overwrite the saved results:
 
 ```bash
 sh cs230-dv/scripts/run_test.sh
@@ -205,6 +212,6 @@ cs230-dv/
 
 ## Rules we keep
 
-- The test years (2021-2023) are run once, after `experiments/PREREGISTERED.md` is committed.
+- The test years (2021-2023) were run once, after `experiments/PREREGISTERED.md` was committed. Neither changes.
 - Numbers from synthetic runs are never reported.
 - Every reported number names the result folder it came from.

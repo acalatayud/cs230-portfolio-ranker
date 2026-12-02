@@ -45,7 +45,7 @@ Stage 2 (`panel/run.py`) writes the same kind of tables, plus `summary.md`, `con
 - A random 10% of stage 1's training weeks is held out as the train-dev set, for diagnostics only.
 
 Stage 1 splits: train 2010-2017 (history from 2005), dev 2018, validation 2019-01 to 2020-06, test 2021-2023.
-Stage 2: development 2015-01 to 2020-06, test 2021-01 to 2023-11.
+Stage 2: development 2015-01 to 2020-06, test 2021-01 to 2023-12 (last week 2023-12-15).
 
 ## Metrics
 
@@ -85,9 +85,9 @@ number of epochs is chosen walk-forward on earlier years, and may be zero.
 | Baseline | Notes |
 |---|---|
 | Cash; SPY + cash | Sanity checks. SPY + cash invests `min(1, ratio / gamma)`, with the ratio from earlier years. |
-| Markowitz with Ledoit-Wolf, HAR or deep risk | Cost-aware, at most 10% in one stock; equal expected returns unless a return forecast is added. With the deep risk forecast it is the strongest baseline. |
+| Markowitz with Ledoit-Wolf, HAR or deep risk | Cost-aware, at most 10% in one stock; equal expected returns unless a return forecast is added. With the deep risk forecast it is the strongest baseline on the development years. |
 | Markowitz + deep returns | Expected return = market mean + IC x volatility x the forecast's z-score. The IC is last year's, or with the skill gate the long-run IC while the gate is open. |
-| DeepPPP (Simon, Weibels and Zimmermann 2025) | Deep Parametric Portfolio Policies: equal weights plus a network's tilt on stock characteristics, trained on the investor's utility, one network per investor. Fully invested as published. Code: `model/published.py`, `training/published.py`; on the panel, `panel/policy.py`. |
+| DeepPPP (Simon, Weibels and Zimmermann 2026) | Deep Parametric Portfolio Policies: equal weights plus a network's tilt on stock characteristics, trained on the investor's utility, one network per investor. Fully invested as published. Code: `model/published.py`, `training/published.py`; on the panel, `panel/policy.py`. |
 | DeepPPP + cash | Our extension: the stock mix times a learned invested share that reads the market features. |
 | DLPO (Zhang, Zohren and Roberts 2020) | LSTM over 50 days of all stocks' returns to softmax weights, trained on the Sharpe ratio; one portfolio for all investors. Stage 1 only, since it needs a fixed stock list. |
 

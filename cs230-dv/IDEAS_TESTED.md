@@ -1,7 +1,8 @@
 # Ideas tested
 
-The ideas this project tried, what each one is, and what happened. Numbers for stage 2 are from the 3-seed
-development runs (2015-01 to 2020-06, 1000 stocks unless stated); `final_report.md` has the full tables.
+The ideas this project tried, what each one is, and what happened. Stage 2 numbers are from the 3-seed runs:
+development (2015-01 to 2020-06, 1000 stocks unless stated) and the test years (2021-2023, run once).
+`final_report.md` has the full tables.
 
 ## Ideas that are ours
 
@@ -11,10 +12,13 @@ development runs (2015-01 to 2020-06, 1000 stocks unless stated); `final_report.
   as the investor gets more cautious.
 - **Why.** Methods that optimize each investor separately can give a cautious investor more of a stock than an
   aggressive one. That is hard to explain to either client.
-- **Result.** 0% consistency violations, against 94-98% for Markowitz and DeepPPP. No cost in score: this
-  structure, with no training, has the highest average score (+2.9 %/yr against +0.3 for the best baseline;
-  difference +2.6 [-0.5, +6.6]), is ahead in 6 of 6 years, and is significantly better for cautious investors
-  (gamma = 35: +5.9 [+2.3, +9.8]).
+- **Result, development.** 0% consistency violations, against 94-98% for Markowitz and DeepPPP. No cost in
+  score: this structure, with no training, has the highest average score (+2.9 %/yr against +0.3 for the best
+  baseline; difference +2.6 [-0.5, +6.6]), is ahead in 6 of 6 years, and is significantly better for cautious
+  investors (gamma = 35: +5.9 [+2.3, +9.8]).
+- **Result, test.** Still 0% violations, against 85-100%. The pre-registered difference is +1.1 [-0.8, +3.1]
+  on 500 stocks and -0.7 [-3.9, +3.2] on 1000: no cost, and no significant gain. The gain for cautious
+  investors did not repeat.
 - **Why it holds.** Each portfolio is `x_i * p`. If `x_i <= x_j`, then investor `i` holds no more of any stock
   than investor `j`. The network, the no-trade bands and the loss caps all keep that order.
 - **Prior work.** Networks conditioned on risk aversion exist (DeepPPP; preference-conditioned reinforcement
@@ -25,7 +29,8 @@ development runs (2015-01 to 2020-06, 1000 stocks unless stated); `final_report.
 - **Idea.** After losses, a controller lowers the cap on each investor's share invested. Caps are applied in
   order of caution, so idea 1 still holds.
 - **Result.** For the most cautious investor: 2.8% of weeks beyond the loss limit (1.7% for the trained
-  version), against 4.2% for Markowitz.
+  version), against 4.2% for Markowitz. On the test years: at most 1.9% for any investor, against up to 3.2%
+  for Markowitz and 13.6% for DeepPPP as published.
 - **Why it holds.** The cap follows an adaptive-conformal update, which bounds the breach rate at
   `alpha + (log(1/L) + eta) / (eta T)` for any sequence of returns.
 - **Prior work.** Conformal control of risk exists for one decision-maker. Coupling it across investors is new
@@ -38,8 +43,9 @@ development runs (2015-01 to 2020-06, 1000 stocks unless stated); `final_report.
 - **Why.** A weak forecast trusted blindly cost Markowitz 4.4 %/yr.
 - **Result.** Mixed. For Markowitz the gate cut the loss in two runs (1000 stocks: -4.1 to -2.2 %/yr; prices
   only, 1 seed: -1.5 to -0.0) and added to it in one (500 stocks: -0.2 to -1.5), where it was closed while the
-  forecast worked and open when it failed. It did not change our own policy's score in any run. So it is a safeguard with
-  a guarantee, not a source of gain.
+  forecast worked and open when it failed. On the test years it stayed closed on 500 stocks, where the
+  ungated forecast cost Markowitz 3.4 %/yr, and made no real difference on 1000. It did not change our own
+  policy's score in any run. So it is a safeguard with a guarantee, not a source of gain.
 - **Why it holds.** With no skill, the bet is a fair or losing game, and the chance of ever turning 1 into 10 is
   at most 10% (Ville's inequality).
 - **Prior work.** CUSUM charts monitor a manager's alpha, and e-processes are used to test risk forecasts. We
@@ -61,11 +67,11 @@ development runs (2015-01 to 2020-06, 1000 stocks unless stated); `final_report.
 
 | Idea | Source | Result here |
 |---|---|---|
-| FinBERT news sentiment as an input | Araci 2019; many forecasting papers | Improves the risk forecast in 8 of 9 years; does not improve the portfolios |
-| Earnings dates and earnings surprise as inputs | Post-earnings drift literature | Tested together with news: same result |
-| GRU on 60 days of prices for volatility | Standard sequence model | Beats the HAR model in 9 of 9 years |
+| FinBERT news sentiment as an input | Araci 2019; many forecasting papers | Improves the risk forecast in 8 of 9 years; does not improve the portfolios in either period |
+| Earnings dates and earnings surprise as inputs | Post-earnings drift literature | Same for the forecast. In the portfolios: no effect in development, +0.9 %/yr on the test |
+| GRU on 60 days of prices for volatility | Standard sequence model | Beats the HAR model in 12 of 12 years, test years included. On the test, Markowitz with it still scored no better than with Ledoit-Wolf |
 | HAR volatility model | Corsi 2009 | A strong classical reference |
-| Network trained directly on investor utility | DeepPPP (Simon, Weibels and Zimmermann) | As published, fails cautious investors because it cannot hold cash; with cash it is still behind ours |
+| Network trained directly on investor utility | DeepPPP (Simon, Weibels and Zimmermann) | As published, fails cautious investors because it cannot hold cash. With cash it is behind ours in development and ahead on the test, neither significantly |
 | LSTM portfolio trained on the Sharpe ratio | Zhang, Zohren and Roberts 2020 | Behind ours for cautious investors (37 stocks) |
 | Goal conditioning by FiLM and attention | Preference-conditioned policies | Overfits; worse than the baseline |
 | No-trade bands | No-Transaction Band Network 2021 | Kept, shared across investors |
@@ -73,16 +79,19 @@ development runs (2015-01 to 2020-06, 1000 stocks unless stated); `final_report.
 
 ## What did not work
 
+- Beating cash: every stock strategy scored below cash on the test years.
 - Predicting weekly returns well enough to earn money after 10 bp costs.
-- Training the policy: the untrained structure scores +1.9 %/yr on 500 stocks and +2.9 on 1000; the trained one
-  +1.3 and +1.8.
-- The skill gate as a way to improve results: it helped in two runs and hurt in one.
+- A stable answer on training the policy. Development: untrained +1.9 and +2.9, trained +1.3 and +1.8. Test:
+  untrained -6.1 and -8.4, trained -4.5 and -4.4. The trained policy holds less stock, which paid when stocks
+  fell.
+- The skill gate as a way to improve results: mixed in development, a safeguard on the test.
 - Bigger policy networks: better in training, worse later.
 - Consistency by penalty: it never reached zero violations.
-- News and earnings as a way to improve the portfolios.
-- A significant lead over the best baseline on average: the lead is significant only for cautious investors.
+- News as a way to improve the portfolios.
+- A significant lead for the pre-registered method: +1.1 [-0.8, +3.1] on the test. The development gain for
+  cautious investors did not repeat.
 
 ## Still to test
 
 - Smaller forecasters (1 layer, 32 units).
-- The 2021-2023 test years, once.
+- Why the low-risk stock mixes lost in 2023, a year the market rose.
