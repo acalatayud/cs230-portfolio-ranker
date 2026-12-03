@@ -4,6 +4,8 @@
 !/.gitignore
 !/README.md
 !/EXPERIMENTS.md
+!/final_report.md
+!/figures/
 !/pyproject.toml
 !/uv.lock
 !/run_all.sh
