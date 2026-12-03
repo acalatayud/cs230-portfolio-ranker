@@ -22,7 +22,8 @@ weights w (cash = 1 - sum w):
     --cap soft       a penalty on weights above the cap, nothing enforced (the milestone ranker)
 z_i: 9 trailing stock features (z-scored across the week's universe); m: 3 market features; g: standardized
 log(gamma). f_theta (--arch, --width, --depth) is a linear map, a ReLU MLP (default: 2 hidden layers of 64) or a
-residual MLP (--arch none: no correction to the stock mix); f_c is a 2-layer MLP. Their last layer starts at
+residual MLP (--arch none: no correction to the stock mix), with optional --dropout after every hidden
+activation. f_c is a 2-layer MLP. Their last layer starts at
 zero, so the untrained ranker returns the plug-in portfolio. Loss: minus the realized weekly utility of w
 (buy-and-hold over the 5 days, as in common.backtest), gamma sampled from the grid, holdings = the base
 portfolio's own holdings.
@@ -45,6 +46,7 @@ no clipping, no train-dev weeks, epoch 0 not a candidate, cap not enforced in th
 """
 import argparse
 import copy
+import inspect
 import os
 import sys
 from collections import defaultdict
@@ -111,36 +113,37 @@ def cap_fill(w, cap=C.MAX_W, to_cash=False, iters=30):
 
 
 class ResBlock(nn.Module):
-    def __init__(self, d):
+    def __init__(self, d, dropout=0.0):
         super().__init__()
-        self.norm, self.a, self.b = nn.LayerNorm(d), nn.Linear(d, d), nn.Linear(d, d)
+        self.norm, self.a, self.b, self.drop = nn.LayerNorm(d), nn.Linear(d, d), nn.Linear(d, d), nn.Dropout(dropout)
 
     def forward(self, h):
-        return h + self.b(torch.relu(self.a(self.norm(h))))
+        return h + self.b(self.drop(torch.relu(self.a(self.norm(h)))))
 
 
-def scorer(arch, d, depth):
+def scorer(arch, d, depth, dropout=0.0):
     """f_theta: K + 3 inputs per stock -> one score correction.
     linear: no hidden layer; mlp: depth hidden layers of d units; resmlp: depth residual blocks of d units."""
     if arch == 'none':
         return None
     if arch == 'linear':
         return nn.Sequential(nn.Linear(K + 3, 1))
+    drop = [nn.Dropout(dropout)] if dropout else []
     if arch == 'resmlp':
-        return nn.Sequential(nn.Linear(K + 3, d), *[ResBlock(d) for _ in range(depth)], nn.LayerNorm(d), nn.ReLU(),
-                             nn.Linear(d, 1))
-    layers = [nn.Linear(K + 3, d), nn.ReLU()]
+        return nn.Sequential(nn.Linear(K + 3, d), *[ResBlock(d, dropout) for _ in range(depth)], nn.LayerNorm(d),
+                             nn.ReLU(), nn.Linear(d, 1))
+    layers = [nn.Linear(K + 3, d), nn.ReLU()] + drop
     for _ in range(depth - 1):
-        layers += [nn.Linear(d, d), nn.ReLU()]
+        layers += [nn.Linear(d, d), nn.ReLU()] + drop
     return nn.Sequential(*layers, nn.Linear(d, 1))
 
 
 class Ranker(nn.Module):
-    def __init__(self, d=64, bound=1.0, cash='base', cap='hard', mclip=3.0, arch='mlp', depth=2):
+    def __init__(self, d=64, bound=1.0, cash='base', cap='hard', mclip=3.0, arch='mlp', depth=2, dropout=0.0):
         super().__init__()
         self.bound, self.cash, self.cap, self.mclip = bound, cash, cap, mclip
-        self.f = scorer(arch, d, depth)
-        heads = [self.f[-1]] if self.f is not None else []
+        self.f = scorer(arch, d, depth, dropout)
+        heads = [] if self.f is None else [self.f[-1]]
         if cash == 'goal':
             self.ea, self.eb = nn.Parameter(torch.zeros(())), nn.Parameter(torch.zeros(()))
         if cash == 'learned':
@@ -332,8 +335,15 @@ def exposure_interval(model, d, kappa, reps, block=4, seed=0):
     return np.quantile(ks, 0.025, 0), np.quantile(ks, 0.975, 0)
 
 
+def known_args(saved):
+    """The constructor arguments of a saved ranker that Ranker takes (a checkpoint may carry others)."""
+    keep = inspect.signature(Ranker.__init__).parameters
+    return {k: v for k, v in saved.items() if k in keep}
+
+
 def arch(a):
-    return dict(d=a.width, bound=a.bound, cash=a.cash, cap=a.cap, mclip=a.mclip, arch=a.arch, depth=a.depth)
+    return dict(d=a.width, bound=a.bound, cash=a.cash, cap=a.cap, mclip=a.mclip, arch=a.arch, depth=a.depth,
+                dropout=a.dropout)
 
 
 def train(a, data, seed, dev):
@@ -424,7 +434,7 @@ def closed_loop(job):
         df = C.backtest(P, weeks, base, gamma, name=base_name)
     else:
         ck = torch.load(f'data/processed/models/{name}_s{seed}.pt', map_location='cpu', weights_only=False)
-        model = Ranker(**ck['arch'])
+        model = Ranker(**known_args(ck['arch']))
         model.load_state_dict(ck['state'])
         model.eval()
         t = lambda v: torch.tensor(np.asarray(v), dtype=torch.float32)[None]
@@ -521,6 +531,7 @@ def main():
     ap.add_argument('--width', type=int, default=64, help='units per hidden layer')
     ap.add_argument('--depth', type=int, default=2, help='hidden layers (mlp) or residual blocks (resmlp)')
     ap.add_argument('--wd', type=float, default=1e-5, help='weight decay (L2 in Adam)')
+    ap.add_argument('--dropout', type=float, default=0.0, help='dropout after every hidden activation')
     ap.add_argument('--train_dev', type=float, default=0.1, help='share of training weeks held out as train-dev')
     ap.add_argument('--epochs', type=int, default=60)
     ap.add_argument('--bs', type=int, default=32)
@@ -540,6 +551,7 @@ def main():
     if a.milestone:
         a.cap, a.bound, a.cash, a.mclip, a.train_dev = 'soft', 0.0, 'learned', 0.0, 0.0
         a.arch, a.width, a.depth, a.wd, a.select, a.kappa, a.lr_decay = 'mlp', 64, 2, 1e-5, 'dev', 0.0, 'none'
+        a.dropout = 0.0
     if a.arch == 'none' and a.cash != 'goal':
         ap.error('--arch none has nothing to learn unless --cash goal')
     sig = f'_sigma_{a.sigma}' if a.sigma else ''
@@ -571,6 +583,8 @@ def main():
     hist = pd.DataFrame(hist)
     hist.to_csv(f'{OUT}/curves/{name}.csv', index=False)
     net = {'linear': 'linear', 'none': 'no mix correction'}.get(a.arch, f'{a.arch} {a.depth} x {a.width}')
+    if a.arch in ('mlp', 'resmlp'):
+        net += (f', dropout {a.dropout:g}' if a.dropout else '') + f', weight decay {a.wd:g}'
     net += f', loss aversion {a.kappa:g}' if a.kappa else ''
     opts = f'{net}, {logs[0]["params"]:,} parameters, cap {a.cap}, bound {a.bound:g}, cash {a.cash}' + (
         f', market features clipped at {a.mclip:g}' if a.cash == 'learned' and a.mclip else '')
