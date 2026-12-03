@@ -1,8 +1,8 @@
 """Shared fixtures: the synthetic market (no internet) and the dataset built from it."""
 import pytest
 
-from cs230_baselines.data import make_synthetic
-from cs230_baselines.features import build_dataset
+from portfolio_ranker.data.features import build_dataset
+from portfolio_ranker.data.sources import make_synthetic
 
 
 @pytest.fixture(scope="session")

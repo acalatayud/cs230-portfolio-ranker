@@ -3,9 +3,9 @@ requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "cs230-baselines"
-version = "0.2.0"
-description = "Baselines for goal-conditioned portfolio ranking (Stanford CS230)"
+name = "portfolio-ranker"
+version = "0.3.0"
+description = "Certified goal-conditioned portfolio ranker and baselines (Stanford CS230)"
 readme = "README.md"
 requires-python = ">=3.10"
 authors = [{ name = "Agustin Calatayud" }, { name = "Divyansh Vyas" }]
@@ -19,15 +19,26 @@ dependencies = [
     "cvxpy>=1.4",
     "clarabel>=0.7",
     "packaging",          # needed by pyportfolioopt, not always pulled in automatically
+    "torch>=2.1",         # the rankers, LSTM and published baselines (CPU is fine)
+    "joblib>=1.3",        # saved forecasters (fitted.joblib)
 ]
 
 [project.optional-dependencies]
-lstm = ["torch>=2.1"]                      # LSTM baseline (CPU is fine)
-news = ["torch>=2.1", "transformers>=4.40"] # FinBERT scoring in news_sentiment
+news = ["transformers>=4.40"]  # FinBERT scoring in data/news.py
+panel = ["pyarrow>=14"]        # reading the main repo's EDGAR ticker map (panel/earnings.py)
 dev = ["pytest>=8", "ruff>=0.5"]
 
 [project.scripts]
-cs230-baselines = "cs230_baselines.cli:main"
+pr-build-dataset = "portfolio_ranker.cli.build_dataset:main"
+pr-train = "portfolio_ranker.cli.train:main"
+pr-evaluate = "portfolio_ranker.cli.evaluate:main"
+pr-search = "portfolio_ranker.cli.search_hyperparams:main"
+pr-synthesize = "portfolio_ranker.cli.synthesize_results:main"
+pr-run = "portfolio_ranker.cli.run:main"
+pr-build-forecasts = "portfolio_ranker.cli.build_forecasts:main"
+pr-panel-earnings = "portfolio_ranker.panel.earnings:main"
+pr-panel-news = "portfolio_ranker.panel.news_build:main"
+pr-panel-run = "portfolio_ranker.panel.run:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
@@ -36,7 +47,7 @@ where = ["src"]
 testpaths = ["tests"]
 pythonpath = ["src"]   # tests import the source tree directly, whatever is installed
 addopts = "-ra"
-markers = ["slow: end-to-end pipeline run on synthetic data (about 30 s)"]
+markers = ["slow: end-to-end pipeline run on synthetic data (about 30 s each)"]
 
 [tool.ruff]
 line-length = 120
@@ -45,3 +56,6 @@ src = ["src", "tests"]
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP"]
 ignore = ["E731"]   # short lambdas are used for policies in tests
+
+[tool.ruff.lint.isort]
+known-first-party = ["portfolio_ranker"]   # same import order in every checkout (worktrees included)

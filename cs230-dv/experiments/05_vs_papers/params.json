@@ -1,0 +1,36 @@
+{
+  "seed": 0,
+  "published": true,
+  "data": {
+    "synthetic": false,
+    "use_news": false,
+    "data_dir": "data"
+  },
+  "forecast": {
+    "use_lstm": true,
+    "include_markowitz": true
+  },
+  "ranker": {
+    "enabled": true,
+    "ablations": true,
+    "seeds": 3,
+    "max_epochs": 40,
+    "certified": {},
+    "walk_forward": {
+      "years": [
+        2014,
+        2015,
+        2016,
+        2017,
+        2018
+      ],
+      "epochs": 12,
+      "candidates": {
+        "learned": {},
+        "learned + risk-miss rule": {
+          "miss_rule": 0.5
+        }
+      }
+    }
+  }
+}

@@ -3,9 +3,9 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from cs230_baselines.backtest import hold_week, simulate
-from cs230_baselines.goals import Goal
-from cs230_baselines.strategies import AllCash, BuyAndHold
+from portfolio_ranker.evaluation.backtest import hold_week, simulate
+from portfolio_ranker.goals import Goal
+from portfolio_ranker.strategies.baselines import AllCash, BuyAndHold
 
 
 def test_all_cash_earns_the_cash_rate():
@@ -32,7 +32,7 @@ def eval_rows(dataset):
 
 @pytest.fixture(scope="module")
 def rf(market):
-    from cs230_baselines.features import cash_rate
+    from portfolio_ranker.data.features import cash_rate
     close, _, fred = market
     return cash_rate(fred, close.index)
 
@@ -59,3 +59,31 @@ def test_goal_blind_strategy_is_rescored_per_investor(market, eval_rows, rf):
     assert (hi["U"] <= lo["U"] + 1e-15).all()                         # a more risk-averse investor scores it lower
     first = wk.iloc[0]
     assert first["turnover"] == pytest.approx(1.0) and first["cost"] == pytest.approx(0.001)
+
+
+def test_holding_ends_at_the_next_decision_in_holiday_weeks():
+    """A week with a holiday has 4 trading days: the portfolio is held 4 days, never into the next week."""
+    from portfolio_ranker.data.features import holding_days
+    days = pd.bdate_range("2019-06-24", "2019-07-19").drop(pd.Timestamp("2019-07-04"))   # Independence Day
+    h = holding_days(days)
+    assert h[pd.Timestamp("2019-06-28")] == 4            # next week (Jul 1-5) has 4 trading days
+    assert h[pd.Timestamp("2019-07-05")] == 5
+    pos = pd.Series(np.arange(len(days)), index=days)
+    for d, n in h.items():                                # the window never passes the next decision date
+        nxt = h.index[h.index > d]
+        if len(nxt):
+            assert pos[d] + n == pos[nxt[0]]
+
+
+def test_simulate_does_not_count_a_day_twice_in_holiday_weeks(market, eval_rows, rf):
+    """The week before a holiday week earns exactly the 4 days up to the next decision, not 5."""
+    close, _, _ = market
+    weeks = sorted(eval_rows["date"].unique())[:6]
+    holiday = close.index[close.index.get_loc(weeks[2]) + 2]      # a weekday after decision 3 becomes a holiday
+    c = close.drop(holiday)
+    wk = simulate(AllCash(), eval_rows[eval_rows["date"].isin(weeks)], c, rf, GOALS[:1]).set_index("date")
+    r = rf.reindex(c.index).fillna(0.0)
+    for d, nxt in zip(weeks[:-1], weeks[1:], strict=True):
+        days = c.index[(c.index > d) & (c.index <= nxt)]
+        assert wk.loc[d, "cash_ret"] == pytest.approx(np.prod(1 + r[days]) - 1, rel=1e-12)
+    assert ((c.index > weeks[2]) & (c.index <= weeks[3])).sum() == 4

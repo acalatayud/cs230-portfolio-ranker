@@ -1,12 +1,16 @@
-# Versions used for the reported results (Python 3.12.13, macOS, CPU).
+# Versions used for the reported results (Python 3.12.13, macOS, CPU; pyarrow and transformers for stage 2's
+# earnings and FinBERT inputs, as in the main repo's uv.lock).
 # pip install -r requirements-lock.txt && pip install -e . --no-deps
 clarabel==0.11.1
 cvxpy==1.9.3
+joblib==1.6.0
 numpy==2.5.4
 packaging==26.3
 pandas==3.1.1
+pyarrow==26.0.1
 pyportfolioopt==1.6.0
 scikit-learn==1.9.1
 scipy==1.18.1
 torch==2.15.0
+transformers==5.22.2
 yfinance==1.8.0

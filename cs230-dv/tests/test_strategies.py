@@ -2,9 +2,10 @@
 import pandas as pd
 import pytest
 
-from cs230_baselines.config import N_DROP, TOP_K
-from cs230_baselines.goals import Goal, is_excluded
-from cs230_baselines.strategies import MeanVariance, RuleBasedRanker, SpyCash, TopKDropout
+from portfolio_ranker.config import N_DROP, TOP_K
+from portfolio_ranker.goals import Goal, is_excluded
+from portfolio_ranker.strategies.base import MarketContext
+from portfolio_ranker.strategies.baselines import MeanVariance, RuleBasedRanker, SpyCash, TopKDropout
 
 ESG = Goal("esg", risk_aversion=3.0, max_drawdown=0.3, excluded=("tobacco", "oil"))
 
@@ -18,7 +19,7 @@ def week(market, dataset):
     pred["sigma_hat"] = pred["vol20"]
     pred["score"] = pred["mom5"].rank() - pred["mom5"].rank().mean()
     pred["r_hat"] = 0.002 + 0.001 * pred["score"] / pred["score"].abs().max()
-    ctx = {"close": close.loc[:d], "cash_ret": float(pred["cash_ret"].iloc[0])}
+    ctx = MarketContext(close=close.loc[:d], cash_ret=float(pred["cash_ret"].iloc[0]))
     return pred, ctx
 
 

@@ -1,0 +1,8 @@
+548276e0b0db4816cac69c48a844518ecf6edc5e + corrected protocol (2026-11-30, uncommitted at generation time)
+Regenerated because of deliberate changes (see EXPERIMENTS.md section 18):
+  - published baselines: training turnover against drifted holdings; "+ cash" versions added (new rows)
+  - walk-forward selection: folds rebuilt from earlier years only (WalkForwardParams.strict), so the certified
+    ranker's selected candidate/epochs and its tables change
+  - ranker_training.csv: new column dev_in_sample
+Unchanged: every baseline (cash, SPY + cash, Markowitz variants, top-k, rule-based) and every forecaster table.
+The holiday-week fix does not show here (the synthetic calendar has no holidays); tests/test_backtest.py covers it.

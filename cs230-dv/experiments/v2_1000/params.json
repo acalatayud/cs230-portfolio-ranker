@@ -1,0 +1,35 @@
+{
+  "pipeline": "panel",
+  "seed": 0,
+  "data": {
+    "synthetic": false,
+    "panel": "panel/panel_1000.npz",
+    "top_n": null,
+    "news": "panel/news.npz",
+    "earnings": "earnings",
+    "forecasts": "forecasts/deep_price_news_earn.npz",
+    "use_return_forecast": true,
+    "har": "forecasts/har.npz",
+    "illiquid_cost": null
+  },
+  "ranker": {
+    "ours": "learned",
+    "ablations": true,
+    "seeds": 3,
+    "wf_folds": 3,
+    "wf_epochs": 8,
+    "wf_seeds": 1,
+    "certified": {},
+    "candidates": {
+      "learned": {},
+      "learned + risk-miss rule": {
+        "miss_rule": 0.5
+      }
+    }
+  },
+  "published": {
+    "enabled": true,
+    "seeds": 3,
+    "epochs": 400
+  }
+}
