@@ -828,13 +828,14 @@ Ledoit-Wolf risk come out the same as in the main runs, as they should.
 
 The original idea, FinBERT sentiment and earnings feeding a deep model that predicts stocks, is not new, and on
 our data its return predictions are too weak to earn money after costs. News and earnings sharpen the risk
-forecast, almost entirely in earnings weeks and through the earnings calendar, not the sentiment; whether that reaches the portfolios is not established (no difference in development, a post-hoc
-gain on the test years).
+forecast, almost entirely in earnings weeks and through the earnings calendar, not the sentiment. Whether
+that reaches the portfolios is not established: no difference in development, and a post-hoc gain on the
+test years.
 
 What we can stand behind is the policy's structure: one stock mix shared by all investors and a share invested
 that falls with caution. It guarantees that portfolios are ordered by caution, and that held on three unseen
-years with no violations, where Markowitz and DeepPPP violate it stock by stock almost always. It does this at no measurable
-cost: the pre-registered comparison with the strongest Markowitz baseline is +1.1 %/yr [-0.8, +3.1], and the
+years with no violations, where Markowitz and DeepPPP violate it stock by stock almost always. It does this
+at no measurable cost: the pre-registered comparison with the strongest Markowitz baseline is +1.1 %/yr [-0.8, +3.1], and the
 trained version is ahead of every Markowitz version in every run.
 
 What we cannot claim is that it makes money. In 2021-2023 every strategy that picks stocks lost to cash, ours

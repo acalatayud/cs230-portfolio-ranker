@@ -12,7 +12,7 @@ where the numbers come from. Companion to the main repo's `EXPERIMENTS.md` (Agus
 - **Investors.** The baseline's γ = 3, 9, 18, 35; γ = 9 without tobacco and oil ("ESG"); γ = 5 and 26, never seen
   in training (marked \*); a loss-averse γ = 9 investor (κ = 0.2 in run 01, 0.1 afterwards, as in the main repo).
 - **Splits.** History 2005–2009 (risk model and ranker only, from run 02), train 2010–2017 (a random 10% held out
-  as train-dev), dev 2018, validation 2019-01 to 2020-06 (77 weeks), test 2021–2023 (unused).
+  as train-dev), dev 2018, validation 2019-01 to 2020-06 (77 weeks), test 2021–2023 (not used in stage 1).
 - **Main baseline.** Markowitz with equal expected returns, HAR risk forecasts and the trading-cost term.
 - **Differences** are CE minus the main baseline in %/yr with 95% intervals from a paired 4-week block bootstrap
   (2,000 resamples); `*` = interval excludes zero. Rankers are averages of 3 seeds.
@@ -53,7 +53,7 @@ significant cost in risk-adjusted return. It matches a strong Markowitz baseline
 portfolio methods for cautious investors. **Not yet shown:** that it beats a risk-aware Markowitz baseline. No
 difference against Markowitz is statistically significant, and on 500/1000 stocks the Markowitz baseline had
 no risk forecast (see 0.4). The pre-registered v2 test (rolling origin, Markowitz + deep risk, 2021–2023 run
-once) decides this.
+once) decides this; its result is in §18.10.
 
 ### 0.1 What is new (our USP)
 
@@ -193,7 +193,7 @@ Rejected or not pursued, and why:
 | 37 stocks as the main universe | Hand-picked large companies known today: hindsight bias |
 | 1000 stocks as the main universe | Would be chosen after seeing it score best; adds less liquid stocks whose costs exceed 10 bp |
 | Qlib benchmarks, FNSPID `dataset_test` | They score return forecasts and next-day single-stock prices, not portfolios for investors |
-| CS230 Fall 2020 LSTM price-prediction report | Price-level RMSE without a persistence baseline; related work only |
+| An earlier course report on LSTM price prediction (Fall 2020) | Price-level RMSE without a persistence baseline; related work only |
 | PPO baseline, chart-image CNN, pretrained sequence encoder | Not built (§16) |
 
 Known gap: the 500-stock runs still choose epochs by early stopping on 2018, not walk-forward (§16).
@@ -403,7 +403,8 @@ runs, as in the baseline); 1000 adds less liquid stocks whose real costs exceed 
 
 Walk-forward on the 500-stock panel; extra investors on the panel; retraining during evaluation (expanding
 window); return/risk forecasts and pretrained sequence
-encoders as ranker inputs; a capacity sweep; a PPO baseline; a chart-image CNN; the 2021–2023 test run.
+encoders as ranker inputs; a capacity sweep; a PPO baseline; a chart-image CNN; the 2021–2023 test run. Stage 2
+(§18) did the first three, the forecasts as ranker inputs, and the test run.
 
 ## 17. Reproducing
 
@@ -856,3 +857,88 @@ What this shows:
 - The return forecast is unchanged: IC near +0.02, negative in 2023.
 - The risk forecast was as accurate as in development, yet Markowitz with it did not beat Ledoit-Wolf: forecast
   accuracy did not carry over to portfolio value on these years.
+
+### 18.11 Added after the test (no result above changed)
+
+Everything here was run or computed after the test results were seen. The runs on the test years are post-hoc
+and do not replace the primary result in §18.10.
+
+**Notes on the results above.**
+- **Consistency has two measures** (`consistency.csv`, columns `stock` and `variance`). §18.9 and §18.10 give
+  the per-stock one. On predicted portfolio variance: ours 0.0% in every run; Markowitz versions 0.3-4.9%
+  (dev 500), 0.0-6.4% (dev 1000), 0.0-1.1% (test 500), 0.0-4.1% (test 1000); DeepPPP as published 0.3-1.3%;
+  DeepPPP + cash 11.1%, 13.3%, 1.9%, 0.9%.
+- **The shared mix is Tobin's two-fund separation (1958).** The claim for C1 is that the architecture enforces
+  it under costs, caps and learned parts.
+- **The skill gate has no effect in our policy** (trained minus "without the gate" is 0.0 in all four runs):
+  the policy's weight on the return forecast starts at zero and training runs 0 to 8 epochs.
+- **Trained minus untrained on the test, by year:** 500 stocks +0.4, +0.1, +4.5; 1000 stocks +1.6, +4.1, +6.6.
+  On 500 stocks the walk-forward chose 0 epochs for 2022 (`v2_test_500/ranker_choices.csv`).
+- **"Without news" and "without earnings"** remove those features from the policy only. The deep risk forecast
+  those runs use was still trained with both.
+- **The return forecaster's loss** is minus the within-week Pearson correlation on the residual targets
+  (`panel/forecast.py: neg_ic`); "listwise IC loss" in §18.4 means this. Rank IC is used only for scoring.
+- **Two limits not listed in §18.8:** the forecasters never train on the most recent year (it is used only for
+  early stopping), and the bootstrap intervals leave out variation between seeds.
+
+**Post-hoc: the whole system on prices-only forecasts** (500 stocks, 3 seeds, `deep_price.npz`, no news or
+earnings features in the policy; `experiments/posthoc_price_dev_500`, `posthoc_price_test_500`). Average CE:
+
+| | Dev: with news and earnings | Dev: prices only | Test: with news and earnings | Test: prices only |
+|---|---|---|---|---|
+| All cash | +1.1 | +1.1 | +2.2 | +2.2 |
+| Markowitz, Ledoit-Wolf | -1.8 | -1.8 | -6.6 | -6.6 |
+| Markowitz + HAR risk | -0.3 | -0.3 | -8.2 | -8.2 |
+| Markowitz + deep risk | +0.7 | +0.5 | -7.2 | -8.1 |
+| Markowitz + deep risk + deep returns | -0.2 | -0.3 | -10.6 | -8.8 |
+| Certified, untrained | +1.9 | +2.3 | -6.1 | -7.5 |
+| Certified ranker v2 (trained) | +1.3 | +2.0 | -4.5 | -7.3 |
+| Certified, HAR risk, no return forecast | +1.0 | +1.6 | -6.2 | -3.6 |
+| Certified, v1 inputs | +1.0 | +1.0 | -4.6 | -4.6 |
+
+- Cash, Markowitz with Ledoit-Wolf or HAR risk, and the v1-input ranker use neither the deep forecasts nor
+  news and earnings, and they match the main runs. "Certified, HAR risk, no return forecast" differs because in
+  the main runs its policy still had the news and earnings features (17 stock features there, 9 here).
+- Development: no difference from news and earnings. Test: 0.9 to 2.8 better with them; no interval, since the
+  columns are separate runs. On prices only the walk-forward chose 0 epochs in all three test years.
+- On prices only, test: trained minus "HAR risk, no return forecast" is -3.7 [-7.3, -0.3]; trained minus
+  Markowitz + deep risk +0.8 [-1.9, +3.6]; trained minus untrained +0.2 [-0.5, +1.0].
+- Skill gate open 0% in every year of both runs. Consistency violations for ours 0.0% on both measures.
+
+**Error analysis of the risk forecast** (`scripts/error_analysis_forecasts.py`,
+`experiments/forecasters/error_analysis.csv`; 1000 stocks, 2012-2023; QLIKE gain, mean ± standard error over weeks):
+
+| Stock-weeks | Share | News and earnings over the GRU on prices | GRU on prices over HAR |
+|---|---|---|---|
+| All | 100% | +0.045 ± 0.003 | +0.056 ± 0.006 |
+| Earnings release during the week | 8% | +0.604 ± 0.028 | +0.232 ± 0.028 |
+| No earnings release | 92% | +0.002 ± 0.003 | +0.042 ± 0.006 |
+| News in the last 5 days | 64% | +0.043 ± 0.003 | +0.057 ± 0.006 |
+| No news in the last 5 days | 36% | +0.051 ± 0.004 | +0.056 ± 0.007 |
+| Most / middle / least traded third | 33% each | +0.037 / +0.047 / +0.051 | +0.054 / +0.052 / +0.061 |
+| Calmest / middle / most volatile third | 33% each | +0.050 / +0.048 / +0.037 | +0.046 / +0.055 / +0.066 |
+| Development years / test years | 75% / 25% | +0.047 / +0.039 | +0.058 / +0.049 |
+
+The gain from news and earnings is in earnings weeks; stocks with news gain no more than stocks without.
+
+**Architecture comparison** (`scripts/architecture_table.py`, from the main repo's `runs.jsonl`; 500 stocks,
+train 2010-2017, dev 2018, validation 2019-01 to 2020-06; 3 seeds; that pipeline's losses). Prices only:
+
+| Encoder | Parameters | Volatility rank IC | NLL | Return rank IC: train / 2018 / validation |
+|---|---|---|---|---|
+| GRU | 38,914 | 0.586 ± 0.003 | -2.363 ± 0.011 | 0.017 / 0.028 / 0.015 |
+| LSTM | 51,842 | 0.584 ± 0.003 | -2.364 ± 0.016 | 0.018 / 0.031 / 0.014 |
+| Transformer | 71,490 | 0.575 ± 0.009 | -2.172 ± 0.124 | 0.014 / 0.017 / 0.029 |
+| 1D CNN | 50,498 | 0.576 ± 0.009 | -2.379 ± 0.024 | 0.006 / 0.032 / 0.010 |
+| Trailing volatility | 0 | 0.541 | -2.263 | |
+
+With news in the sequence, the GRU's volatility rank IC is 0.580 ± 0.007 and its NLL -2.380 ± 0.026.
+Learning-rate check (GRU, risk, seed 0): 1e-3 / 3e-4 / 1e-4 give a volatility rank IC of 0.587 / 0.597 / 0.581.
+
+**Learning curves** (`scripts/learning_curves.py`, `experiments/forecasters/learning_curves.csv`,
+`figures/fig6_learning_curves.png`; stage 2 forecasters with news and earnings, forecast year 2018, 1 seed,
+15 epochs, no early stopping):
+- Risk (QLIKE): training weeks -4.98 to -5.39, forecast year -4.97 to -5.31, most of it in the first epoch;
+  the two stay about 0.07 apart. Early stopping would keep epoch 13.
+- Return (correlation): training weeks 0.043 rising to 0.075; early-stopping year 2017 up to 0.065 at epoch 8,
+  then falling; forecast year 2018 between 0.002 and 0.013 throughout. Early stopping would keep epoch 8.
