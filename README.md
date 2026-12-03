@@ -22,9 +22,11 @@ corrections to it, trained on the investor's realized after-cost utility.
 | `src/ranker_ablation.py` | Capacity and regularization ablation of the ranker (linear, MLP widths 2 to 64, residual MLP, weight decay, bound) |
 | `src/build_candles.py`, `forecaster_inputs.py` | Raw price windows for the forecasters, and the comparison of calculated, raw and combined inputs |
 | `src/report.py`, `analysis_*.py` | Result tables, CE differences with bootstrap intervals, news-timing and classic-signal checks |
+| `src/experiments/` | Rankers on walk-forward folds, the exposure rule on the baseline's risk miss, the comparison with the certified pipeline and the test run (see its `README.md`) |
+| `final_report.md`, `figures/` | The final report and its figures; section 10 is built by `src/experiments/build_report.py` |
 | `scripts/download_raw_data.sh` | Downloads the raw data into `data/raw/` |
 | `run_all.sh` | Runs the whole pipeline in order |
-| `data/processed/results/` | Run log (`runs.jsonl`: config, split dates and metrics of every run) and summary CSVs |
+| `data/processed/results/` | Run log (`runs.jsonl`: config, split dates and metrics of every run) and summary CSVs (`report_*.csv`: the tables of section 10 of the report) |
 | `data/processed/results/curves/` | Per-epoch loss on train, train-dev, dev and validation of each run (`.csv`, `.png`; not in git) |
 
 Strategy names in the code and in the milestone: `markowitz` = Markowitz with historical means;
@@ -42,6 +44,8 @@ table is `ranker_ablation.csv`. `ranker_expo_*` / `ranker_linexpo_*` add a learn
 stocks that depends only on the investor (`--cash goal`), without / with the linear correction; `*_la_*` are the
 same for loss-averse investors (`--kappa 0.1`: score = U minus 0.1 times the week's daily losses).
 `forecaster_inputs.csv` compares the forecasters on calculated features, raw price windows and both.
+`ranker.py --dropout` adds dropout after every hidden activation; `ranker_mlpreg_*` and `ranker_resreg_*` are the
+MLP and the residual MLP with dropout 0.2 and weight decay 0.01.
 
 ## Reproducing the results
 
