@@ -1,0 +1,89 @@
+strategy,versus,goal,dCE,lo,hi,p,p_holm
+All cash,Markowitz + deep risk,gamma=3,-0.06873602910325044,-0.17236077714828885,0.05962051713924167,0.2465,1.0
+All cash,Markowitz + deep risk,gamma=9,-0.011643759898505277,-0.10459010280361096,0.09762358900067869,0.823,1.0
+All cash,Markowitz + deep risk,gamma=18,0.022235101765387774,-0.061109536498877674,0.1176872093054148,0.6375,1.0
+All cash,Markowitz + deep risk,gamma=35,0.04116549084014005,-0.02142368406544956,0.11514661530167805,0.241,1.0
+All cash,Markowitz + deep risk,gamma=5 (unseen),-0.03038562908043545,-0.12805369082512963,0.09245890838309732,0.615,1.0
+All cash,Markowitz + deep risk,gamma=26 (unseen),0.04285170976764341,-0.03271300983325322,0.13293712231496124,0.3175,1.0
+All cash,Markowitz + deep risk,"gamma=9, loss-averse",0.042978949589776376,-0.05803267320811001,0.1627427207428009,0.458,1.0
+All cash,Markowitz + deep risk,average,0.005495119125822359,-0.07976531925715388,0.10732092351097806,0.9119999999999999,
+SPY + cash,Markowitz + deep risk,gamma=3,-0.0289307260743537,-0.10101558355533127,0.0658256275372481,0.4945,1.0
+SPY + cash,Markowitz + deep risk,gamma=9,-0.027298242938812823,-0.08517179820079651,0.04099348140656504,0.3835,1.0
+SPY + cash,Markowitz + deep risk,gamma=18,0.01448151225758467,-0.038057444795149574,0.07356912984694725,0.6154999999999999,1.0
+SPY + cash,Markowitz + deep risk,gamma=35,0.037189655122808786,-0.009070148630108257,0.0916394740914778,0.152,1.0
+SPY + cash,Markowitz + deep risk,gamma=5 (unseen),-0.026210830718081016,-0.11468284628367169,0.08011291251102079,0.5714999999999999,1.0
+SPY + cash,Markowitz + deep risk,gamma=26 (unseen),0.037495369814208784,-0.01680602806652995,0.10000595481455928,0.205,1.0
+SPY + cash,Markowitz + deep risk,"gamma=9, loss-averse",-0.024079551962176066,-0.08901884551770309,0.049974917499631046,0.4675,1.0
+SPY + cash,Markowitz + deep risk,average,-0.002478973499831623,-0.049080611713322855,0.05468397480827617,0.9329999999999999,
+"Markowitz, Ledoit-Wolf (milestone plug-in)",Markowitz + deep risk,gamma=3,-0.012488913071435974,-0.05115866031522919,0.022998455766597817,0.4725,1.0
+"Markowitz, Ledoit-Wolf (milestone plug-in)",Markowitz + deep risk,gamma=9,-0.019120186530800002,-0.10125682280927495,0.03709459401023753,0.587,1.0
+"Markowitz, Ledoit-Wolf (milestone plug-in)",Markowitz + deep risk,gamma=18,-0.04298037643760164,-0.14393587679197323,0.02587754807328735,0.3275,1.0
+"Markowitz, Ledoit-Wolf (milestone plug-in)",Markowitz + deep risk,gamma=35,-0.030529914581980677,-0.07949707366416771,0.006367810358843611,0.158,1.0
+"Markowitz, Ledoit-Wolf (milestone plug-in)",Markowitz + deep risk,gamma=5 (unseen),-0.0005314307676602623,-0.05079100817398872,0.04567198151947604,0.9804999999999999,1.0
+"Markowitz, Ledoit-Wolf (milestone plug-in)",Markowitz + deep risk,gamma=26 (unseen),-0.03181815982628525,-0.10105759937817854,0.016315541537324344,0.2765,1.0
+"Markowitz, Ledoit-Wolf (milestone plug-in)",Markowitz + deep risk,"gamma=9, loss-averse",-0.023484523105450045,-0.11327185201931537,0.03658282298578008,0.5445,1.0
+"Markowitz, Ledoit-Wolf (milestone plug-in)",Markowitz + deep risk,average,-0.022993357760173416,-0.08862945784596113,0.023658067466765645,0.426,
+Markowitz + HAR risk,Markowitz + deep risk,gamma=3,-0.012188234577553664,-0.03826370241777693,0.009472716429678221,0.3055,1.0
+Markowitz + HAR risk,Markowitz + deep risk,gamma=9,-0.0074530715944469625,-0.035900440237547536,0.02006384505809696,0.6074999999999999,1.0
+Markowitz + HAR risk,Markowitz + deep risk,gamma=18,-0.012837490265986446,-0.036645780384980835,0.01040296618056613,0.298,1.0
+Markowitz + HAR risk,Markowitz + deep risk,gamma=35,-0.008101844464502947,-0.022952626939376435,0.006781654582011697,0.3065,1.0
+Markowitz + HAR risk,Markowitz + deep risk,gamma=5 (unseen),0.003919204488339722,-0.021281963920979943,0.027630616515559883,0.74,1.0
+Markowitz + HAR risk,Markowitz + deep risk,gamma=26 (unseen),-0.014200782597803961,-0.032513341014370305,0.002863398470619578,0.117,0.8190000000000001
+Markowitz + HAR risk,Markowitz + deep risk,"gamma=9, loss-averse",-0.0076008186517869435,-0.038765172984671865,0.0220135408132469,0.6295,1.0
+Markowitz + HAR risk,Markowitz + deep risk,average,-0.008351862523391602,-0.025774868644112117,0.008955542452790049,0.3335,
+Markowitz + deep risk + deep returns,Markowitz + deep risk,gamma=3,-0.008599446788334885,-0.08305715290043092,0.05496966183671509,0.8025,1.0
+Markowitz + deep risk + deep returns,Markowitz + deep risk,gamma=9,-0.0002361542449653748,-0.041670645414379405,0.034584744826457056,0.989,1.0
+Markowitz + deep risk + deep returns,Markowitz + deep risk,gamma=18,-0.005460040491516289,-0.03488811596122795,0.022188684515339792,0.715,1.0
+Markowitz + deep risk + deep returns,Markowitz + deep risk,gamma=35,-0.023966129394243245,-0.05352108122511246,0.002316208481781351,0.0925,0.6475
+Markowitz + deep risk + deep returns,Markowitz + deep risk,gamma=5 (unseen),0.00023445619036041335,-0.06243548908962521,0.052266233557923716,0.9934999999999999,1.0
+Markowitz + deep risk + deep returns,Markowitz + deep risk,gamma=26 (unseen),-0.017278981754060643,-0.04834453415178891,0.01020947613766119,0.2495,1.0
+Markowitz + deep risk + deep returns,Markowitz + deep risk,"gamma=9, loss-averse",-0.004529992742523657,-0.04826783016513624,0.03264769236081648,0.8314999999999999,1.0
+Markowitz + deep risk + deep returns,Markowitz + deep risk,average,-0.008548041317897668,-0.0446495967139296,0.02227675242710012,0.6104999999999999,
+Markowitz + deep risk + gated deep returns,Markowitz + deep risk,gamma=3,0.0,0.0,0.0,1.0,1.0
+Markowitz + deep risk + gated deep returns,Markowitz + deep risk,gamma=9,0.0,0.0,0.0,1.0,1.0
+Markowitz + deep risk + gated deep returns,Markowitz + deep risk,gamma=18,0.0,0.0,0.0,1.0,1.0
+Markowitz + deep risk + gated deep returns,Markowitz + deep risk,gamma=35,0.0,0.0,0.0,1.0,1.0
+Markowitz + deep risk + gated deep returns,Markowitz + deep risk,gamma=5 (unseen),0.0,0.0,0.0,1.0,1.0
+Markowitz + deep risk + gated deep returns,Markowitz + deep risk,gamma=26 (unseen),0.0,0.0,0.0,1.0,1.0
+Markowitz + deep risk + gated deep returns,Markowitz + deep risk,"gamma=9, loss-averse",0.0,0.0,0.0,1.0,1.0
+Markowitz + deep risk + gated deep returns,Markowitz + deep risk,average,0.0,0.0,0.0,1.0,
+Certified ranker v2 (ours),Markowitz + deep risk,gamma=3,-0.003618628193309742,-0.046744499276333645,0.04729603891640184,0.8799999999999999,1.0
+Certified ranker v2 (ours),Markowitz + deep risk,gamma=9,0.01943055874919061,-0.011015677757965638,0.052170689171096615,0.227,1.0
+Certified ranker v2 (ours),Markowitz + deep risk,gamma=18,0.009283840410882722,-0.02915878511738631,0.04990037667434748,0.6449999999999999,1.0
+Certified ranker v2 (ours),Markowitz + deep risk,gamma=35,0.013104668637943321,-0.026328713881123438,0.05580229671293046,0.5299999999999999,1.0
+Certified ranker v2 (ours),Markowitz + deep risk,gamma=5 (unseen),0.017553060381570208,-0.020952598799857544,0.06780889020214907,0.449,1.0
+Certified ranker v2 (ours),Markowitz + deep risk,gamma=26 (unseen),0.02260740007470084,-0.020039326661871176,0.06655698181206958,0.3035,1.0
+Certified ranker v2 (ours),Markowitz + deep risk,"gamma=9, loss-averse",0.024811078720178986,-0.011367442491757897,0.06374327434807787,0.188,1.0
+Certified ranker v2 (ours),Markowitz + deep risk,average,0.014738854111593855,-0.013485073172017557,0.044850765985885076,0.306,
+"Certified, untrained (structure only)",Markowitz + deep risk,gamma=3,-0.004289000460174023,-0.04580168386016146,0.04282659854514895,0.853,1.0
+"Certified, untrained (structure only)",Markowitz + deep risk,gamma=9,0.01945446652793023,-0.01110360655248439,0.051753763946082026,0.2175,0.9525
+"Certified, untrained (structure only)",Markowitz + deep risk,gamma=18,0.014355850201285906,-0.020809606111404696,0.048949373092993846,0.407,1.0
+"Certified, untrained (structure only)",Markowitz + deep risk,gamma=35,0.026225129728868396,-0.0035328626589258816,0.05789053367101893,0.092,0.644
+"Certified, untrained (structure only)",Markowitz + deep risk,gamma=5 (unseen),0.01542349600056628,-0.023887497924094066,0.06692145115915629,0.5059999999999999,1.0
+"Certified, untrained (structure only)",Markowitz + deep risk,gamma=26 (unseen),0.028950411800964446,-0.007208841398183121,0.0664331692959132,0.1145,0.687
+"Certified, untrained (structure only)",Markowitz + deep risk,"gamma=9, loss-averse",0.022630719264092866,-0.009945940193191782,0.05715883564389881,0.1905,0.9525
+"Certified, untrained (structure only)",Markowitz + deep risk,average,0.017535867580504877,-0.010159917378063568,0.04830096295774389,0.228,
+"Certified, return forecast without the skill gate",Markowitz + deep risk,gamma=3,-0.0036228374110252736,-0.04674820714242644,0.047295080816094,0.8799999999999999,1.0
+"Certified, return forecast without the skill gate",Markowitz + deep risk,gamma=9,0.019426131376279535,-0.011024374170110478,0.05216537692187988,0.227,1.0
+"Certified, return forecast without the skill gate",Markowitz + deep risk,gamma=18,0.009280362206158653,-0.029159482976456545,0.04990101032476682,0.6449999999999999,1.0
+"Certified, return forecast without the skill gate",Markowitz + deep risk,gamma=35,0.013103186961967318,-0.026330638837460892,0.05580075015044342,0.5299999999999999,1.0
+"Certified, return forecast without the skill gate",Markowitz + deep risk,gamma=5 (unseen),0.017548678263884135,-0.020960001151675428,0.06780327860202637,0.449,1.0
+"Certified, return forecast without the skill gate",Markowitz + deep risk,gamma=26 (unseen),0.022605251637648562,-0.020041163108142326,0.06655526021351833,0.3035,1.0
+"Certified, return forecast without the skill gate",Markowitz + deep risk,"gamma=9, loss-averse",0.02480630223482241,-0.011371211362621982,0.06374138449515344,0.188,1.0
+"Certified, return forecast without the skill gate",Markowitz + deep risk,average,0.01473529646710505,-0.013488676130160868,0.04484751715432654,0.306,
+"Certified, HAR risk, no return forecast",Markowitz + deep risk,gamma=3,-0.016685270343399113,-0.07130369510655497,0.04364987269831239,0.5595,1.0
+"Certified, HAR risk, no return forecast",Markowitz + deep risk,gamma=9,0.005691947930463276,-0.026086776077695006,0.035604331794610485,0.7064999999999999,1.0
+"Certified, HAR risk, no return forecast",Markowitz + deep risk,gamma=18,0.006946267569365797,-0.031274340071783396,0.04419869599143842,0.7164999999999999,1.0
+"Certified, HAR risk, no return forecast",Markowitz + deep risk,gamma=35,0.024144262049266646,-0.0163687448848675,0.06597133913565734,0.262,1.0
+"Certified, HAR risk, no return forecast",Markowitz + deep risk,gamma=5 (unseen),0.011798746129844228,-0.030299223542025355,0.06137894522560212,0.6074999999999999,1.0
+"Certified, HAR risk, no return forecast",Markowitz + deep risk,gamma=26 (unseen),0.026850408252929493,-0.01720437260820885,0.07145852065352483,0.239,1.0
+"Certified, HAR risk, no return forecast",Markowitz + deep risk,"gamma=9, loss-averse",0.018688863681513103,-0.020543483015069305,0.05917311417237346,0.3315,1.0
+"Certified, HAR risk, no return forecast",Markowitz + deep risk,average,0.011062175038569065,-0.02080172704268244,0.045384728567411096,0.5065,
+"Certified, v1 inputs (price only, Ledoit-Wolf)",Markowitz + deep risk,gamma=3,-0.019861004682143565,-0.069375988480942,0.0403381999758674,0.4595,1.0
+"Certified, v1 inputs (price only, Ledoit-Wolf)",Markowitz + deep risk,gamma=9,-0.00202426349177575,-0.04994073701537267,0.04497236137406253,0.9339999999999999,1.0
+"Certified, v1 inputs (price only, Ledoit-Wolf)",Markowitz + deep risk,gamma=18,0.003452875452051466,-0.04310630479407243,0.050916075305869786,0.8694999999999999,1.0
+"Certified, v1 inputs (price only, Ledoit-Wolf)",Markowitz + deep risk,gamma=35,0.01938202512581631,-0.02228500284753222,0.06561948998646527,0.396,1.0
+"Certified, v1 inputs (price only, Ledoit-Wolf)",Markowitz + deep risk,gamma=5 (unseen),0.005911453439741353,-0.03993176125850828,0.060204505822145704,0.815,1.0
+"Certified, v1 inputs (price only, Ledoit-Wolf)",Markowitz + deep risk,gamma=26 (unseen),0.022592870600760307,-0.02514331787893581,0.07485975217113364,0.3565,1.0
+"Certified, v1 inputs (price only, Ledoit-Wolf)",Markowitz + deep risk,"gamma=9, loss-averse",0.006268857492207733,-0.046085257862884595,0.05955044881149325,0.8254999999999999,1.0
+"Certified, v1 inputs (price only, Ledoit-Wolf)",Markowitz + deep risk,average,0.005103259133808264,-0.03414155947350184,0.048355108582136,0.8045,

@@ -1,4 +1,4 @@
 # Install the package with its optional extras (preferred):
-#   pip install -e ".[lstm,dev]"
+#   pip install -e ".[dev]"
 # Exact versions the reported results were produced with: requirements-lock.txt
--e .[lstm]
+-e .

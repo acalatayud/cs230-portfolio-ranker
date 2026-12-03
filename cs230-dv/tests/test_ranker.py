@@ -7,14 +7,19 @@ import pandas as pd
 import pytest
 import torch
 
-from cs230_baselines.backtest import hold_week, utility
-from cs230_baselines.config import MAX_W
-from cs230_baselines.features import RISK_FEATURES, normalize
-from cs230_baselines.goals import GOALS, Goal
-from cs230_baselines.pipeline import cross_fitted_sigma
-from cs230_baselines.ranker import BaseQP, GoalRanker, RankerConfig, RankerStrategy, capped_softmax, goal_vector
-from cs230_baselines.ranker.data import MARKET_COLS, STOCK_COLS
-from cs230_baselines.ranker.model import week_utility
+from portfolio_ranker.config import MAX_W
+from portfolio_ranker.data.features import RISK_FEATURES, normalize
+from portfolio_ranker.data.weeks import MARKET_COLS, STOCK_COLS, goal_vector
+from portfolio_ranker.evaluation.backtest import hold_week, utility
+from portfolio_ranker.goals import GOALS, Goal
+from portfolio_ranker.model.base_qp import BaseQP
+from portfolio_ranker.model.layers import capped_softmax
+from portfolio_ranker.model.loss import week_utility
+from portfolio_ranker.model.penalty import GoalRanker
+from portfolio_ranker.params import RankerConfig
+from portfolio_ranker.strategies.base import MarketContext
+from portfolio_ranker.strategies.penalty import RankerStrategy
+from portfolio_ranker.training.weeks import cross_fitted_sigma
 
 N, F, M = 12, len(STOCK_COLS) + 1, len(MARKET_COLS)
 
@@ -126,14 +131,13 @@ def test_ranker_strategy_weights_are_valid(market, dataset):
     rows, _ = dataset
     tickers = sorted(rows.ticker.unique())
     rows = normalize(rows, ["mkt_mom20", "mkt_vol20", "vix", "t10y"])
-    from cs230_baselines.features import TAB_FEATURES, cross_sectional_rank
+    from portfolio_ranker.data.features import TAB_FEATURES, cross_sectional_rank
     rows = cross_sectional_rank(rows, TAB_FEATURES)
     d = rows.loc[rows.split == "val", "date"].min()
     pred = rows[rows.date == d].set_index("ticker").assign(sigma_hat=lambda p: p["vol20"])
     esg = next(g for g in GOALS if g.excluded)
     strat = RankerStrategy("r", [GoalRanker(F, M)], tickers, 0.002, RankerConfig(), BaseQP(len(tickers)), {})
-    w = strat.weights(pred, pd.Series({"CASH": 1.0}), esg, {"close": close.loc[:d], "cash_ret": 3e-4,
-                                                            "drawdown": 0.0})
+    w = strat.weights(pred, pd.Series({"CASH": 1.0}), esg, MarketContext(close=close.loc[:d], cash_ret=3e-4))
     assert w.sum() == pytest.approx(1.0) and (w >= 0).all()
     assert (w.drop("CASH") <= MAX_W + 1e-6).all()
     assert not any(t in ("MO", "XOM", "CVX", "COP") for t in w.index)
@@ -141,11 +145,10 @@ def test_ranker_strategy_weights_are_valid(market, dataset):
 
 @pytest.mark.slow
 def test_pipeline_with_ranker(tmp_path):
-    from cs230_baselines.cli import main
+    from portfolio_ranker.cli.run import main
     comparison = main(["--synthetic", "--no-lstm", "--ranker", "--ranker-seeds", "1", "--ranker-epochs", "1",
-                       "--results-dir", str(tmp_path)])
-    out = tmp_path / "synthetic_val"
+                       "--model-dir", str(tmp_path)])
     assert {"Certified ranker (ours)", "Goal-conditioned ranker, consistency by penalty"} <= set(comparison.ce.index)
     assert {"gamma=5 (unseen)", "gamma=26 (unseen)", "gamma=9, loss-averse"} <= set(comparison.ce.columns)
-    assert (out / "ranker_training.csv").exists() and list((out / "ranker").glob("*.pt"))
-    assert json.loads((out / "run.json").read_text())["args"]["ranker"] is True
+    assert (tmp_path / "ranker_training.csv").exists() and list((tmp_path / "checkpoints").glob("*.pt"))
+    assert json.loads((tmp_path / "params.json").read_text())["ranker"]["enabled"] is True

@@ -1,0 +1,69 @@
+{
+  "args": {
+    "out": "cs230-dv/experiments/v2_test_500",
+    "panel": "data/processed/panel/panel_1000.npz",
+    "top_n": "500",
+    "news": "data/processed/panel/news.npz",
+    "earnings": "data/processed/earnings",
+    "forecasts": "data/processed/forecasts/deep_price_news_earn.npz",
+    "har": "data/processed/forecasts/har.npz",
+    "test": "True",
+    "force": "False",
+    "ablations": "True",
+    "no_published": "False",
+    "seeds": "3",
+    "wf_folds": "3",
+    "wf_epochs": "8",
+    "wf_seeds": "1",
+    "illiquid_cost": "None",
+    "device": "cpu",
+    "threads": "8",
+    "workers": "6",
+    "published_seeds": "3",
+    "synthetic": "False"
+  },
+  "config": {
+    "rollout_weeks": 13,
+    "batch_starts": 16,
+    "steps_per_epoch": 30,
+    "max_epochs": 40,
+    "patience": 6,
+    "lr": 0.0003,
+    "policy_lr_mult": 3.0,
+    "weight_decay": 0.0001,
+    "hidden": 32,
+    "dropout": 0.2,
+    "deviation_weight": 0.5,
+    "use_band": true,
+    "p_exclusion": 0.25,
+    "p_loss_averse": 0.25,
+    "p_start_invested": 0.5,
+    "controller_eta": 1.0,
+    "use_controller": true,
+    "mix_arch": "linear",
+    "use_miss": true,
+    "miss_rule": 0.0,
+    "cost_aware_mix": true,
+    "keep_last": true
+  },
+  "git_commit": "06a4a8a6547cbeed87e4e160c47abdad8cc2a637",
+  "reference": "Markowitz + deep risk",
+  "years": [
+    [
+      2021,
+      null
+    ],
+    [
+      2022,
+      null
+    ],
+    [
+      2023,
+      null
+    ]
+  ],
+  "weeks": 154,
+  "stocks": 500,
+  "runtime_s": 2370,
+  "synthetic": false
+}

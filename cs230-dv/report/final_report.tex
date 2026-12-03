@@ -1,0 +1,291 @@
+% Body written for the course LaTeX template. Replace this preamble with the template's own
+% (keep the four \usepackage lines below if the template does not already load them).
+\documentclass{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{hyperref}
+
+\title{One Portfolio Policy for Many Investors:\\Goal Consistency by Construction, with Deep Forecasts from News and Earnings}
+\author{AUTHOR NAMES} % TO FILL: names, affiliations and emails as the template asks
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We study a system that recommends a weekly stock portfolio to several investors who differ in risk aversion,
+loss aversion and loss limits. Methods that optimize each investor separately give a cautious investor more of
+some stock than an aggressive one in 85--100\% of cases. We build a policy in which this cannot happen: all
+investors share one stock mix and differ only in the share invested, which can only fall with caution. The policy
+is fed by two GRU forecasters trained on prices, FinBERT news sentiment and SEC earnings data. On three held-out
+years, evaluated once against a comparison fixed in advance, the policy has zero consistency violations and
+matches the strongest Markowitz baseline ($+1.1$\%/yr, 95\% interval $[-0.8, +3.1]$); its trained version beats
+it ($+2.8$ $[+0.4, +5.4]$). No stock strategy we tested, ours included, beat cash in 2021--2023.
+\end{abstract}
+
+\section{Introduction}
+
+An advisor who serves many clients needs portfolios that differ by client and that can be explained. A basic
+requirement is \emph{goal consistency}: if client A is more cautious than client B, A should not hold more of
+any stock than B. The standard tools do not provide it. Mean--variance optimization \cite{markowitz} is solved
+separately per investor, and trading costs and position caps make the solutions cross. Deep portfolio policies
+are trained per investor \cite{deepppp} or for a single objective \cite{dlpo}.
+
+Our starting idea was to predict stocks from FinBERT news sentiment \cite{finbert} and earnings reports, and
+build goal-specific portfolios from the predictions. That idea is well covered in the literature, and on our data
+weekly return predictions turned out too weak to pay for their trading. The project therefore became two
+questions. (1) Can one model serve all investors with consistency \emph{guaranteed by its structure} instead of
+encouraged by a penalty? (2) Where does deep learning add value in such a system: in forecasting risk, in
+forecasting returns, or in the policy itself?
+
+The input is, each Friday, 60 days of prices and volume, FinBERT scores of news headlines and SEC earnings data
+for the 500 or 1000 most traded US stocks, plus each investor's goal. The output is a portfolio per investor.
+Our contributions: a policy with three guarantees that hold by construction (Section~\ref{sec:method}); a skill
+gate that admits a learned return forecast only while a sequential test certifies it; and an evaluation that
+corrects flaws in our own earlier results and ends with a pre-registered, single-use test.
+
+\section{Related work}
+
+\textbf{Sentiment and earnings for stock prediction.} FinBERT \cite{finbert} is widely combined with recurrent
+networks to predict prices \cite{finbertlstm}, and machine learning on firm characteristics predicts the cross
+section of returns at monthly horizons \cite{gkx}. We use the same signals, but find that at a weekly horizon
+they improve forecasts of \emph{risk}, not of returns.
+
+\textbf{Learned portfolio policies.} Parametric portfolio policies \cite{ppp} tilt a benchmark portfolio by a
+linear function of stock characteristics; Deep Parametric Portfolio Policies (DeepPPP) \cite{deepppp} replace it
+with a network trained on the investor's utility, one network per risk aversion. Zhang et al.\ \cite{dlpo} train
+an LSTM directly on the Sharpe ratio. Preference-conditioned networks (e.g.\ FiLM layers \cite{film}) can serve
+several investors with one model. None of these guarantees an ordering between investors; we measure that they
+violate it almost always. We reimplemented DeepPPP as our published baseline.
+
+\textbf{Guarantees.} Adaptive conformal inference \cite{aci} gives distribution-free coverage under shift; we
+adapt its update rule to cap exposure after losses, for a family of investors at once. Our skill gate is a test
+martingale in the sense of testing by betting \cite{shafer,wsr}. E-processes have been used to backtest risk
+forecasts \cite{ebacktest}; we found no work that uses one to admit a learned return forecast into a portfolio.
+No-trade bands follow \cite{ntb}.
+
+\section{Data and features}
+
+\textbf{Sources.} Daily prices and volume for US stocks, 2008--2023, and 2.44 million news headlines matched to
+our stocks, both from FNSPID \cite{fnspid}; earnings announcement dates (8-K item 2.02), earnings per share and
+industry codes from SEC EDGAR; the federal funds rate as the cash rate; SPY as the market.
+
+\textbf{Universe and splits.} Each week the universe is the 500 or 1000 most traded stocks by trailing dollar
+volume. Every model is refit each January on earlier years only, so all forecasts are out of sample.
+\emph{Development}: 2015-01 to 2020-06 (286 weeks), used for all design decisions. \emph{Test}: 2021-01 to
+2023-12 (154 weeks), used once.
+
+\textbf{Features.} Sequence inputs (60 days): return, return minus market, high--low range, volume, and FinBERT
+sentiment, headline count and a has-news flag. FinBERT (\texttt{ProsusAI/finbert}) is frozen; a headline's score
+is $P(\text{positive}) - P(\text{negative})$. Weekly inputs (17): nine price features (volatility, momentum,
+beta, liquidity), four news features (5-day sentiment, its change, abnormal news volume, has-news) and four
+earnings features (announcement return, days since it, standardized earnings surprise, announcement expected next
+week), z-scored across stocks.
+
+\textbf{No look-ahead.} News dated day $D$ counts from the next trading day; earnings released after the close
+count from the next day; earnings surprises count from the day after the filing. A test perturbs every price,
+headline and earnings event after a cutoff and checks that no feature on or before it changes. The price data
+contains only companies that exist today, a survivorship bias we cannot remove.
+
+\section{Method}\label{sec:method}
+
+\textbf{Objective.} Investor $i$ has risk aversion $\gamma_i$ and loss aversion $\kappa_i$. Each week, with
+daily portfolio returns $R_d$,
+\begin{equation}
+U_i = \sum_d R_d - \tfrac{\gamma_i}{2}\sum_d R_d^2 - \kappa_i \sum_d \max(-R_d, 0) - c\cdot\text{turnover},
+\qquad \mathrm{CE}_i = 52\,\overline{U_i},
+\end{equation}
+with cost $c=10$ bp and at most 10\% in one stock. CE is a certainty-equivalent return in \% per year. We use
+seven investors: $\gamma \in \{3, 9, 18, 35\}$; $\gamma \in \{5, 26\}$, never seen in training; and a
+loss-averse one ($\gamma = 9$, $\kappa = 0.1$).
+
+\textbf{Forecasters.} Two networks of about 40{,}000 parameters each: a 2-layer GRU (64 units) over the 60-day
+sequence, concatenated with a 32-unit layer on the weekly features, and a linear head. The \emph{risk} model
+predicts next week's variance $s^2$ with the QLIKE loss $\log s^2 + \mathrm{RV}/s^2$ \cite{qlike}. The
+\emph{return} model predicts a stock's return with market and industry moves removed, over 1 and 4 weeks, and is
+trained on minus the within-week correlation with the target. Training: AdamW, learning rate $10^{-3}$, weight
+decay $10^{-4}$, dropout 0.1, batches of 4 whole weeks, early stopping on the previous year, 3 seeds averaged.
+The classical reference is the HAR model \cite{har}.
+
+\textbf{Policy.} Every investor holds $w_i = x_i\,p$: a stock mix $p$ shared by all, times a share invested
+$x_i \in [0,1]$.
+\begin{itemize}
+\item \emph{Mix.} A cost-aware Markowitz portfolio built with the deep risk forecast and Ledoit--Wolf
+correlations \cite{lw}. The trained version shifts it by a linear score over 18 stock features.
+\item \emph{Share invested.} Merton's rule \cite{merton}, $x_i = \rho\,\gamma_i^{-a} e^{f - s\kappa_i}$ capped
+at 1, where $\rho$ is the mix's expected excess return over its forecast variance. Untrained, $a=1$, $f=0$; the
+trained version outputs $a>0$, $f$ and $s>0$ from a small network on market features, the same for all investors.
+\item \emph{No-trade bands} of a width shared by all investors, and a \emph{loss-limit controller} per investor.
+\end{itemize}
+The trained version has 760 parameters, trained by Adam on simulated 13-week stretches of its own holdings to
+maximize the investors' average CE. The number of epochs (0--8) is chosen by walk-forward validation on the three
+previous years. All learned adjustments start at zero, so zero epochs is exactly the untrained structure. We
+report both.
+
+\textbf{C1, consistency.} $x_i$ is non-increasing in $\gamma_i$ and $\kappa_i$ because $a, s > 0$. Bands of
+common width, price drift and caps applied in order of caution all preserve the order of the $x_i$. Hence if $i$
+is more cautious than $j$, $w_i \le w_j$ for every stock, in every week, for any market path and any network
+weights.
+
+\textbf{C2, loss limits.} The controller caps exposure through $\theta \leftarrow \min(0, \theta + \eta(\alpha -
+\mathbf{1}[\text{breach}]))$, an adaptive-conformal update \cite{aci}. Summing the updates bounds the share of
+weeks beyond loss limit $L$ by $\alpha + (\log(1/L) + \eta)/(\eta T)$ for any return sequence.
+
+\textbf{C3, skill gate.} Each finished week yields the return forecast's rank correlation with realized returns,
+$\mathrm{IC}_t \in [-1,1]$. We track $M_t = \prod_{s \le t}(1 + \lambda_s \mathrm{IC}_s)$ with stakes
+$\lambda_s$ set from earlier weeks, and use the forecast only while $M_t \ge 10$. If the forecast has no skill,
+$M$ is a non-negative supermartingale and, by Ville's inequality, it is ever used with probability at most 10\%.
+
+\textbf{Baselines.} Cash; SPY plus cash; Markowitz with Ledoit--Wolf, HAR or deep risk, and with deep returns
+(gated and ungated); DeepPPP \cite{deepppp} as published (always fully invested) and with a learned cash share
+that we added so that the comparison is not decided by cash alone.
+
+\section{Experiments, results and discussion}
+
+\textbf{What we explored.} (i) Ridge, gradient-boosted trees and LSTMs as return forecasters on 37 stocks: no
+skill on validation. (ii) A goal-conditioned policy with FiLM layers and attention across stocks, with
+consistency as a penalty: it overfit, was significantly worse than Markowitz for 4 of 8 investors and still
+violated consistency. (iii) Consistency by construction: zero violations. (iv) Attention against a linear mix:
+better in training, not on later years; we kept the linear one. (v) Walk-forward selection instead of one
+validation year: better for 6 of 8 investors. (vi) A cost-aware starting mix: weekly turnover fell from 16\% to
+4\%. (vii) Two return targets: raw (rank IC $+0.012$) and industry-neutral over two horizons ($+0.020$).
+
+\textbf{Correcting our own evaluation.} Our early results showed gains of $+16$ and $+24$\%/yr over Markowitz on
+500 and 1000 stocks. A review found that holiday weeks counted one day twice, model selection used statistics
+from later years, the published baselines were forced to hold 100\% stocks, and the Markowitz baseline had no
+risk forecast. After the fixes, on a period four times longer, the same gaps are $+0.6$ and $+1.5$. All numbers
+below use the corrected protocol.
+
+\textbf{Forecasters} (1000 stocks, out of sample every year). On 2012--2020 the GRU's volatility rank
+correlation is 0.616, against 0.566 for HAR and 0.519 for trailing volatility; on the test years it is 0.683
+against 0.635 and 0.596. It has the lowest QLIKE in 12 of 12 years. Trained on prices only it reaches 0.601
+and 0.671: news and earnings improve the risk forecast in 11 of 12 years and, measured by QLIKE, account for
+almost half of the gain over HAR. The return forecast's rank IC is $+0.020$ in development and $+0.021$ on the
+test, with or without them.
+
+\textbf{Pre-registration.} Before running the test years we committed the code, settings, primary method (the
+untrained structure, which scored best in development), opponent (Markowitz with deep risk), metric (average CE
+over the seven investors) and expected outcome (positive, not significant). Differences are paired, with 95\%
+intervals from a 4-week block bootstrap.
+
+\begin{table}[t]
+\centering\small
+\caption{Average CE over seven investors (\% per year) and consistency violations (share of investor pairs
+$\times$ weeks in which the more cautious investor holds more of a stock).}\label{tab:main}
+\begin{tabular}{lrrrrr}
+\toprule
+ & \multicolumn{2}{c}{Development 2015--20} & \multicolumn{2}{c}{Test 2021--23} & \\
+Strategy & 500 & 1000 & 500 & 1000 & Violations \\
+\midrule
+All cash & $+1.1$ & $+1.1$ & $+2.2$ & $+2.2$ & -- \\
+Markowitz, Ledoit--Wolf & $-1.8$ & $-2.2$ & $-6.6$ & $-5.4$ & 85--94\% \\
+Markowitz + HAR risk & $-0.3$ & $-0.5$ & $-8.2$ & $-9.4$ & 91--94\% \\
+Markowitz + deep risk & $+0.7$ & $+0.3$ & $-7.2$ & $-7.7$ & 91--94\% \\
+Markowitz + deep risk + deep returns & $-0.2$ & $-4.1$ & $-10.6$ & $-8.5$ & 94\% \\
+DeepPPP as published & $-14.0$ & $-14.8$ & $-15.4$ & $-12.3$ & 98--100\% \\
+DeepPPP + cash (our extension) & $-6.5$ & $-4.5$ & $-2.3$ & $-1.1$ & 95--98\% \\
+\midrule
+Ours, structure only (untrained) & $+1.9$ & $+2.9$ & $-6.1$ & $-8.4$ & 0\% \\
+Ours, trained & $+1.3$ & $+1.8$ & $-4.5$ & $-4.4$ & 0\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\centering\footnotesize\setlength{\tabcolsep}{4pt}
+\caption{Differences in average CE (\% per year) with 95\% intervals. The first row on the 500-stock test is the
+pre-registered primary result.}\label{tab:diff}
+\begin{tabular}{lcccc}
+\toprule
+ & Dev.\ 500 & Dev.\ 1000 & Test 500 & Test 1000 \\
+\midrule
+Structure $-$ Markowitz + deep risk & $+1.2\,[-1.3,+4.1]$ & $+2.6\,[-0.5,+6.6]$ & $\mathbf{+1.1\,[-0.8,+3.1]}$ & $-0.7\,[-3.9,+3.2]$ \\
+Trained $-$ Markowitz + deep risk & $+0.6\,[-1.8,+3.4]$ & $+1.5\,[-2.1,+6.4]$ & $+2.8\,[+0.4,+5.4]$ & $+3.3\,[-0.1,+7.4]$ \\
+Trained $-$ structure & $-0.6\,[-1.8,+0.6]$ & $-1.1\,[-2.9,+0.9]$ & $+1.6\,[+0.2,+3.4]$ & $+4.0\,[+1.7,+6.4]$ \\
+Trained $-$ DeepPPP + cash & $+7.8\,[-2.1,+21.0]$ & $+6.3\,[-2.5,+17.5]$ & $-2.1\,[-8.9,+4.5]$ & $-3.2\,[-11.3,+5.7]$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{../figures/fig2_by_investor.png}
+\caption{CE by investor. Left: development years, 1000 stocks. Right: test years, 500 stocks.}\label{fig:inv}
+\end{figure}
+
+\textbf{The guarantee holds.} Our policy has zero consistency violations in every run, trained or not, on
+unseen years and for the two investors it never trained on (Table~\ref{tab:main}). Every other method violates
+consistency in 85--100\% of cases. Weeks beyond the loss limit are at most 1.9\% for ours on the test years,
+against up to 3.2\% for Markowitz and 13.6\% for DeepPPP as published.
+
+\textbf{The guarantee costs nothing measurable.} The primary result is $+1.1$ $[-0.8, +3.1]$: positive and not
+significant, as registered (Table~\ref{tab:diff}). The trained policy is above every Markowitz version in all
+four runs, and significantly above the registered opponent on the 500-stock test. That comparison was secondary,
+so it is weaker evidence than the primary.
+
+\textbf{Whether to train the policy has no stable answer.} Training lowered the score in development and raised
+it on the test. The cause is exposure, not stock selection: the trained policy holds less stock, most of all for
+cautious investors (27\% against 72\% invested for $\gamma = 35$ on the 1000-stock test). That cost a little in
+2015--2020 and paid in 2021--2023, when the stock mixes lost money. Likewise, the development-period gain for
+cautious investors ($+5.9$ $[+2.3, +9.8]$ for $\gamma=35$, Fig.~\ref{fig:inv} left) did not repeat for the
+untrained structure on the test.
+
+\textbf{Nothing beat cash on the test years.} Cash earned $+2.2$; every stock strategy was negative. The
+low-risk mixes that Markowitz and our policy hold lost in 2022 and again in 2023, a year the market rose; DeepPPP
+with a cash share, which holds hundreds of stocks near equal weight, recovered in 2023 and finished above ours,
+within noise. We have not established why the low-risk mixes fell in 2023.
+
+\textbf{Where deep learning helped.} \emph{Risk forecasting:} clearly, in forecast accuracy, in every year.
+But accuracy did not carry over to portfolios: it helped Markowitz in development and not on the test, where the
+plain Ledoit--Wolf estimate did as well although the forecast was just as accurate.
+\emph{Return forecasting:} no. An IC of 0.02 is statistically real but costs Markowitz 0.8--4.4\%/yr after
+10 bp trading costs. \emph{The skill gate} did its job on the 500-stock test: it stayed closed for three years
+on a forecast that would have cost 3.4\%/yr; in development its effect was mixed, because a test that waits for
+evidence reacts late. \emph{News and earnings:} removing earnings features from the trained policy cost
+$0.9$ $[+0.1, +1.8]$ on the test and nothing in development; removing news never hurt.
+
+\textbf{Limitations.} Three test years on one market path; survivorship bias in the universe; DeepPPP is our
+reimplementation on weekly data, whereas the paper uses monthly data; the untrained structure was chosen as
+primary after it scored best among seven variants in development, and the test did not confirm that choice.
+
+\section{Conclusion, future work and code}
+
+One shared stock mix and a share invested that falls with caution make goal consistency a property of the
+architecture. It held without exception on unseen years, at no measurable cost against the strongest Markowitz
+baseline, where separately optimized and learned policies violate it almost always. Deep learning earned its
+place in the risk forecast; weekly return forecasts, and FinBERT sentiment as a portfolio input, did not pay.
+The system does not beat cash out of sample, and we do not claim it does. Two lessons generalize beyond finance:
+put network capacity where data is plentiful (the pooled forecasters) and structure where it is scarce (the
+policy); and fix the comparison before looking at the test set, because our own strongest early results were
+artifacts. Next steps: understand the 2023 loss of low-risk mixes, test a monthly horizon where return forecasts
+are stronger, and remove survivorship bias with point-in-time constituents.
+
+Code: \url{https://github.com/acalatayud/cs230-portfolio-ranker}
+
+\section*{Contributions}
+
+% TO BE WRITTEN BY THE AUTHORS: what each team member did, and any outside help.
+
+\begin{thebibliography}{99}\small
+\bibitem{finbert} D. Araci. FinBERT: Financial sentiment analysis with pre-trained language models. arXiv:1908.10063, 2019.
+\bibitem{ppp} M. Brandt, P. Santa-Clara, R. Valkanov. Parametric portfolio policies: Exploiting characteristics in the cross-section of equity returns. \emph{Review of Financial Studies}, 22(9), 2009.
+\bibitem{har} F. Corsi. A simple approximate long-memory model of realized volatility. \emph{Journal of Financial Econometrics}, 7(2), 2009.
+\bibitem{fnspid} Z. Dong, X. Fan, Z. Peng. FNSPID: A comprehensive financial news dataset in time series. \emph{KDD}, 2024.
+\bibitem{aci} I. Gibbs, E. Cand\`es. Adaptive conformal inference under distribution shift. \emph{NeurIPS}, 2021.
+\bibitem{gkx} S. Gu, B. Kelly, D. Xiu. Empirical asset pricing via machine learning. \emph{Review of Financial Studies}, 33(5), 2020.
+\bibitem{finbertlstm} S. Halder. FinBERT-LSTM: Deep learning based stock price prediction using news sentiment analysis. arXiv:2211.07392, 2022.
+\bibitem{ntb} S. Imaki et al. No-transaction band network: A neural network architecture for efficient deep hedging. arXiv:2103.01775, 2021.
+\bibitem{lw} O. Ledoit, M. Wolf. A well-conditioned estimator for large-dimensional covariance matrices. \emph{Journal of Multivariate Analysis}, 88(2), 2004.
+\bibitem{markowitz} H. Markowitz. Portfolio selection. \emph{Journal of Finance}, 7(1), 1952.
+\bibitem{merton} R. Merton. Lifetime portfolio selection under uncertainty: The continuous-time case. \emph{Review of Economics and Statistics}, 51(3), 1969.
+\bibitem{qlike} A. Patton. Volatility forecast comparison using imperfect volatility proxies. \emph{Journal of Econometrics}, 160(1), 2011.
+\bibitem{film} E. Perez et al. FiLM: Visual reasoning with a general conditioning layer. \emph{AAAI}, 2018.
+\bibitem{shafer} G. Shafer. Testing by betting: A strategy for statistical and scientific communication. \emph{Journal of the Royal Statistical Society A}, 184(2), 2021.
+\bibitem{deepppp} F. Simon, S. Weibels, T. Zimmermann. Deep parametric portfolio policies. \emph{Management Science}, 2026. doi:10.1287/mnsc.2025.00721.
+\bibitem{ebacktest} Q. Wang, R. Wang, J. Ziegel. E-backtesting. arXiv:2209.00991, 2022.
+\bibitem{wsr} I. Waudby-Smith, A. Ramdas. Estimating means of bounded random variables by betting. \emph{Journal of the Royal Statistical Society B}, 86(1), 2024.
+\bibitem{dlpo} Z. Zhang, S. Zohren, S. Roberts. Deep learning for portfolio optimization. \emph{Journal of Financial Data Science}, 2(4), 2020.
+\end{thebibliography}
+
+\end{document}
