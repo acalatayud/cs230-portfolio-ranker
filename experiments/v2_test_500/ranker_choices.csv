@@ -1,0 +1,22 @@
+year,variant,candidate,epochs
+2021,Certified ranker v2 (ours),learned + risk-miss rule,2
+2021,"Certified, untrained (structure only)",untrained,0
+2021,"Certified, return forecast without the skill gate",learned + risk-miss rule,2
+2021,"Certified, without news",learned + risk-miss rule,2
+2021,"Certified, without earnings",learned + risk-miss rule,0
+2021,"Certified, HAR risk, no return forecast",learned + risk-miss rule,0
+2021,"Certified, v1 inputs (price only, Ledoit-Wolf)",learned + risk-miss rule,1
+2022,Certified ranker v2 (ours),learned,0
+2022,"Certified, untrained (structure only)",untrained,0
+2022,"Certified, return forecast without the skill gate",learned,0
+2022,"Certified, without news",learned,0
+2022,"Certified, without earnings",learned,0
+2022,"Certified, HAR risk, no return forecast",learned + risk-miss rule,0
+2022,"Certified, v1 inputs (price only, Ledoit-Wolf)",learned,0
+2023,Certified ranker v2 (ours),learned + risk-miss rule,2
+2023,"Certified, untrained (structure only)",untrained,0
+2023,"Certified, return forecast without the skill gate",learned + risk-miss rule,2
+2023,"Certified, without news",learned + risk-miss rule,4
+2023,"Certified, without earnings",learned + risk-miss rule,1
+2023,"Certified, HAR risk, no return forecast",learned + risk-miss rule,0
+2023,"Certified, v1 inputs (price only, Ledoit-Wolf)",learned + risk-miss rule,1

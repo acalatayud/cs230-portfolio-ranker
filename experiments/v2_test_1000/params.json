@@ -1,0 +1,28 @@
+{
+  "pipeline": "panel",
+  "split": "test",
+  "train": {
+    "panel": "data/processed/panel/panel_1000.npz",
+    "news": "data/processed/panel/news.npz",
+    "earnings": "data/processed/earnings",
+    "out": "data/processed/forecasts",
+    "seeds": 3,
+    "device": "auto"
+  },
+  "evaluate": {
+    "panel": "data/processed/panel/panel_1000.npz",
+    "news": "data/processed/panel/news.npz",
+    "earnings": "data/processed/earnings",
+    "forecasts": "data/processed/forecasts/deep_price_news_earn.npz",
+    "har": "data/processed/forecasts/har.npz",
+    "ablations": true,
+    "seeds": 3,
+    "wf_folds": 3,
+    "wf_epochs": 8,
+    "wf_seeds": 1,
+    "workers": 6,
+    "published_seeds": 3,
+    "device": "cpu",
+    "threads": 8
+  }
+}

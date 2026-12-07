@@ -1,0 +1,89 @@
+strategy,versus,goal,dCE,lo,hi,p,p_holm
+Certified ranker v2 (ours),All cash,gamma=3,0.06511740090994071,-0.031377121683999636,0.1488708514667692,0.162,1.0
+Certified ranker v2 (ours),All cash,gamma=9,0.03107431864769587,-0.05709623723875347,0.10654919999408179,0.4685,1.0
+Certified ranker v2 (ours),All cash,gamma=18,-0.012951261354505042,-0.09656181734700583,0.05283180190694254,0.742,1.0
+Certified ranker v2 (ours),All cash,gamma=35,-0.02806082220219672,-0.09123813711932148,0.019221505966437336,0.329,1.0
+Certified ranker v2 (ours),All cash,gamma=5 (unseen),0.04793868946200566,-0.041659749427922624,0.1303294761300613,0.2825,1.0
+Certified ranker v2 (ours),All cash,gamma=26 (unseen),-0.020244309692942573,-0.0901245627363322,0.03191896865219982,0.5359999999999999,1.0
+Certified ranker v2 (ours),All cash,"gamma=9, loss-averse",-0.018167870869597386,-0.11202169513415829,0.05767291236803589,0.6839999999999999,1.0
+Certified ranker v2 (ours),All cash,average,0.009243734985771503,-0.07216688552966377,0.07619720357256551,0.814,
+Certified ranker v2 (ours),SPY + cash,gamma=3,0.025312097881043973,-0.07618499898288081,0.11947137872324934,0.603,1.0
+Certified ranker v2 (ours),SPY + cash,gamma=9,0.046728801688003446,-0.02572345464757937,0.1170871944916253,0.184,1.0
+Certified ranker v2 (ours),SPY + cash,gamma=18,-0.005197671846701947,-0.051397694332791524,0.032473862466796684,0.8039999999999999,1.0
+Certified ranker v2 (ours),SPY + cash,gamma=35,-0.024084986484865466,-0.06191432638992656,0.005291407546287132,0.1485,1.0
+Certified ranker v2 (ours),SPY + cash,gamma=5 (unseen),0.043763891099651224,-0.07436696142230752,0.1642495304388916,0.4605,1.0
+Certified ranker v2 (ours),SPY + cash,gamma=26 (unseen),-0.014887969739507947,-0.05157807164239115,0.015194305357952052,0.384,1.0
+Certified ranker v2 (ours),SPY + cash,"gamma=9, loss-averse",0.04889063068235505,-0.027171439344202714,0.12472634526064515,0.1905,1.0
+Certified ranker v2 (ours),SPY + cash,average,0.01721782761142548,-0.04006726950070133,0.06811043651444856,0.5145,
+Certified ranker v2 (ours),"Markowitz, Ledoit-Wolf (milestone plug-in)",gamma=3,0.008870284878126241,-0.05433002918457825,0.08514736406991787,0.7919999999999999,1.0
+Certified ranker v2 (ours),"Markowitz, Ledoit-Wolf (milestone plug-in)",gamma=9,0.03855074527999061,-0.03071063446431587,0.14079188120373995,0.38,1.0
+Certified ranker v2 (ours),"Markowitz, Ledoit-Wolf (milestone plug-in)",gamma=18,0.05226421684848437,-0.02015250016104916,0.15412481884140472,0.2355,1.0
+Certified ranker v2 (ours),"Markowitz, Ledoit-Wolf (milestone plug-in)",gamma=35,0.043634583219924,-0.002913374391516805,0.09839484460315522,0.0825,0.5775
+Certified ranker v2 (ours),"Markowitz, Ledoit-Wolf (milestone plug-in)",gamma=5 (unseen),0.018084491149230462,-0.05545330109915054,0.11477672214394925,0.6619999999999999,1.0
+Certified ranker v2 (ours),"Markowitz, Ledoit-Wolf (milestone plug-in)",gamma=26 (unseen),0.054425559900986104,-0.006567162505286977,0.12714039756571338,0.101,0.6060000000000001
+Certified ranker v2 (ours),"Markowitz, Ledoit-Wolf (milestone plug-in)","gamma=9, loss-averse",0.048295601825629045,-0.02834095580197215,0.16120723067665607,0.3105,1.0
+Certified ranker v2 (ours),"Markowitz, Ledoit-Wolf (milestone plug-in)",average,0.03773221187176726,-0.021373811194355965,0.12078678365740068,0.291,
+Certified ranker v2 (ours),Markowitz + HAR risk,gamma=3,0.008569606384243927,-0.028425015880436635,0.058955108291645374,0.695,1.0
+Certified ranker v2 (ours),Markowitz + HAR risk,gamma=9,0.02688363034363758,-0.013369867360058121,0.07442067077253614,0.225,1.0
+Certified ranker v2 (ours),Markowitz + HAR risk,gamma=18,0.02212133067686916,-0.02039952383364899,0.06603177274864296,0.293,1.0
+Certified ranker v2 (ours),Markowitz + HAR risk,gamma=35,0.021206513102446263,-0.02022913763508564,0.06643455377697706,0.336,1.0
+Certified ranker v2 (ours),Markowitz + HAR risk,gamma=5 (unseen),0.013633855893230485,-0.02891097554692939,0.07552808230052598,0.6064999999999999,1.0
+Certified ranker v2 (ours),Markowitz + HAR risk,gamma=26 (unseen),0.0368081826725048,-0.006391424018382028,0.0814246996427963,0.107,0.749
+Certified ranker v2 (ours),Markowitz + HAR risk,"gamma=9, loss-averse",0.03241189737196594,-0.013523234292127474,0.08601986376989561,0.1835,1.0
+Certified ranker v2 (ours),Markowitz + HAR risk,average,0.023090716634985457,-0.00837468283081715,0.05827251257179075,0.181,
+Certified ranker v2 (ours),Markowitz + deep risk,gamma=3,-0.003618628193309742,-0.046744499276333645,0.04729603891640184,0.8799999999999999,1.0
+Certified ranker v2 (ours),Markowitz + deep risk,gamma=9,0.01943055874919061,-0.011015677757965638,0.052170689171096615,0.227,1.0
+Certified ranker v2 (ours),Markowitz + deep risk,gamma=18,0.009283840410882722,-0.02915878511738631,0.04990037667434748,0.6449999999999999,1.0
+Certified ranker v2 (ours),Markowitz + deep risk,gamma=35,0.013104668637943321,-0.026328713881123438,0.05580229671293046,0.5299999999999999,1.0
+Certified ranker v2 (ours),Markowitz + deep risk,gamma=5 (unseen),0.017553060381570208,-0.020952598799857544,0.06780889020214907,0.449,1.0
+Certified ranker v2 (ours),Markowitz + deep risk,gamma=26 (unseen),0.02260740007470084,-0.020039326661871176,0.06655698181206958,0.3035,1.0
+Certified ranker v2 (ours),Markowitz + deep risk,"gamma=9, loss-averse",0.024811078720178986,-0.011367442491757897,0.06374327434807787,0.188,1.0
+Certified ranker v2 (ours),Markowitz + deep risk,average,0.014738854111593855,-0.013485073172017557,0.044850765985885076,0.306,
+Certified ranker v2 (ours),Markowitz + deep risk + deep returns,gamma=3,0.004980818595025156,-0.06740563679488784,0.10092931389773752,0.9015,1.0
+Certified ranker v2 (ours),Markowitz + deep risk + deep returns,gamma=9,0.01966671299415599,-0.02804141101491384,0.07624883049829113,0.4425,1.0
+Certified ranker v2 (ours),Markowitz + deep risk + deep returns,gamma=18,0.01474388090239901,-0.03097653141493955,0.06179421532678269,0.5249999999999999,1.0
+Certified ranker v2 (ours),Markowitz + deep risk + deep returns,gamma=35,0.03707079803218657,-0.017901035230146963,0.09315463922349237,0.1855,1.0
+Certified ranker v2 (ours),Markowitz + deep risk + deep returns,gamma=5 (unseen),0.017318604191209806,-0.04524738352783652,0.10725954976383002,0.6409999999999999,1.0
+Certified ranker v2 (ours),Markowitz + deep risk + deep returns,gamma=26 (unseen),0.03988638182876148,-0.013676353085773515,0.09613823811656694,0.1565,1.0
+Certified ranker v2 (ours),Markowitz + deep risk + deep returns,"gamma=9, loss-averse",0.029341071462702643,-0.021854910512292304,0.09172823322923329,0.3025,1.0
+Certified ranker v2 (ours),Markowitz + deep risk + deep returns,average,0.023286895429491517,-0.020442681113724926,0.07576644327273134,0.3325,
+Certified ranker v2 (ours),Markowitz + deep risk + gated deep returns,gamma=3,-0.003618628193309742,-0.046744499276333645,0.04729603891640184,0.8799999999999999,1.0
+Certified ranker v2 (ours),Markowitz + deep risk + gated deep returns,gamma=9,0.01943055874919061,-0.011015677757965638,0.052170689171096615,0.227,1.0
+Certified ranker v2 (ours),Markowitz + deep risk + gated deep returns,gamma=18,0.009283840410882722,-0.02915878511738631,0.04990037667434748,0.6449999999999999,1.0
+Certified ranker v2 (ours),Markowitz + deep risk + gated deep returns,gamma=35,0.013104668637943321,-0.026328713881123438,0.05580229671293046,0.5299999999999999,1.0
+Certified ranker v2 (ours),Markowitz + deep risk + gated deep returns,gamma=5 (unseen),0.017553060381570208,-0.020952598799857544,0.06780889020214907,0.449,1.0
+Certified ranker v2 (ours),Markowitz + deep risk + gated deep returns,gamma=26 (unseen),0.02260740007470084,-0.020039326661871176,0.06655698181206958,0.3035,1.0
+Certified ranker v2 (ours),Markowitz + deep risk + gated deep returns,"gamma=9, loss-averse",0.024811078720178986,-0.011367442491757897,0.06374327434807787,0.188,1.0
+Certified ranker v2 (ours),Markowitz + deep risk + gated deep returns,average,0.014738854111593855,-0.013485073172017557,0.044850765985885076,0.306,
+Certified ranker v2 (ours),"Certified, untrained (structure only)",gamma=3,0.0006703722668642783,-0.012396344158097877,0.01653654526139564,0.9209999999999999,1.0
+Certified ranker v2 (ours),"Certified, untrained (structure only)",gamma=9,-2.3907778739622754e-05,-0.01048702489052231,0.011640755397829288,0.998,1.0
+Certified ranker v2 (ours),"Certified, untrained (structure only)",gamma=18,-0.005072009790403178,-0.033733392651563276,0.02440208630312599,0.728,1.0
+Certified ranker v2 (ours),"Certified, untrained (structure only)",gamma=35,-0.01312046109092508,-0.048684657053518425,0.020135686532730956,0.4495,1.0
+Certified ranker v2 (ours),"Certified, untrained (structure only)",gamma=5 (unseen),0.0021295643810039316,-0.0033737284308941588,0.00912968050952761,0.5045,1.0
+Certified ranker v2 (ours),"Certified, untrained (structure only)",gamma=26 (unseen),-0.006343011726263628,-0.03926409703433688,0.026314243476446984,0.707,1.0
+Certified ranker v2 (ours),"Certified, untrained (structure only)","gamma=9, loss-averse",0.0021803594560861296,-0.015415420458414136,0.02186594127667649,0.825,1.0
+Certified ranker v2 (ours),"Certified, untrained (structure only)",average,-0.0027970134689110234,-0.01881466488366528,0.013516339293911273,0.7354999999999999,
+Certified ranker v2 (ours),"Certified, return forecast without the skill gate",gamma=3,4.2092177155352124e-06,-1.1669040613118555e-06,1.128935683717337e-05,0.193,0.672
+Certified ranker v2 (ours),"Certified, return forecast without the skill gate",gamma=9,4.427372911078837e-06,-8.329514621664249e-07,1.105397569846613e-05,0.1495,0.672
+Certified ranker v2 (ours),"Certified, return forecast without the skill gate",gamma=18,3.4782047240714216e-06,1.1510471043371145e-07,7.856724810819302e-06,0.0825,0.5775
+Certified ranker v2 (ours),"Certified, return forecast without the skill gate",gamma=35,1.481675976000172e-06,-6.214306540531656e-07,3.8795799036237344e-06,0.1915,0.672
+Certified ranker v2 (ours),"Certified, return forecast without the skill gate",gamma=5 (unseen),4.382117686076493e-06,-1.0082559984325e-06,1.121107780665036e-05,0.158,0.672
+Certified ranker v2 (ours),"Certified, return forecast without the skill gate",gamma=26 (unseen),2.1484370522840934e-06,-3.3568139654001906e-07,5.179509901190281e-06,0.1255,0.672
+Certified ranker v2 (ours),"Certified, return forecast without the skill gate","gamma=9, loss-averse",4.776485356580482e-06,-1.2997328732579368e-07,1.1329340185107746e-05,0.112,0.672
+Certified ranker v2 (ours),"Certified, return forecast without the skill gate",average,3.5576444888048732e-06,-4.534226669501654e-07,8.652789639334183e-06,0.127,
+Certified ranker v2 (ours),"Certified, HAR risk, no return forecast",gamma=3,0.013066642150089375,-0.012410763110476418,0.04009088576169604,0.3355,1.0
+Certified ranker v2 (ours),"Certified, HAR risk, no return forecast",gamma=9,0.01373861081872734,-0.009701901630709043,0.040551659394808766,0.261,1.0
+Certified ranker v2 (ours),"Certified, HAR risk, no return forecast",gamma=18,0.0023375728415169265,-0.013547302576323843,0.020245049427840407,0.7885,1.0
+Certified ranker v2 (ours),"Certified, HAR risk, no return forecast",gamma=35,-0.011039593411323325,-0.0349088659521627,0.00791417511079038,0.313,1.0
+Certified ranker v2 (ours),"Certified, HAR risk, no return forecast",gamma=5 (unseen),0.005754314251725976,-0.017788193228943754,0.030215213213391896,0.6154999999999999,1.0
+Certified ranker v2 (ours),"Certified, HAR risk, no return forecast",gamma=26 (unseen),-0.004243008178228658,-0.02430573781675283,0.014217125612850108,0.6575,1.0
+Certified ranker v2 (ours),"Certified, HAR risk, no return forecast","gamma=9, loss-averse",0.00612221503866589,-0.014945837189258756,0.02820446916310741,0.5605,1.0
+Certified ranker v2 (ours),"Certified, HAR risk, no return forecast",average,0.0036766790730247897,-0.013550450534120451,0.021999798720294304,0.6859999999999999,
+Certified ranker v2 (ours),"Certified, v1 inputs (price only, Ledoit-Wolf)",gamma=3,0.016242376488833827,-0.01966413975195343,0.05541048936084456,0.387,1.0
+Certified ranker v2 (ours),"Certified, v1 inputs (price only, Ledoit-Wolf)",gamma=9,0.02145482224096637,-0.009654280959677897,0.05445392383761091,0.194,1.0
+Certified ranker v2 (ours),"Certified, v1 inputs (price only, Ledoit-Wolf)",gamma=18,0.005830964958831251,-0.02428338156021299,0.03405454257321963,0.6739999999999999,1.0
+Certified ranker v2 (ours),"Certified, v1 inputs (price only, Ledoit-Wolf)",gamma=35,-0.006277356487872988,-0.034838174113257875,0.01828165377185345,0.6475,1.0
+Certified ranker v2 (ours),"Certified, v1 inputs (price only, Ledoit-Wolf)",gamma=5 (unseen),0.011641606941828858,-0.025517702442487303,0.05142347886898173,0.5429999999999999,1.0
+Certified ranker v2 (ours),"Certified, v1 inputs (price only, Ledoit-Wolf)",gamma=26 (unseen),1.4529473940526213e-05,-0.02753920887029715,0.023950440835987734,0.999,1.0
+Certified ranker v2 (ours),"Certified, v1 inputs (price only, Ledoit-Wolf)","gamma=9, loss-averse",0.01854222122797126,-0.012399676490882687,0.05155991882042097,0.256,1.0
+Certified ranker v2 (ours),"Certified, v1 inputs (price only, Ledoit-Wolf)",average,0.009635594977785595,-0.017372364903598236,0.03853089066572269,0.4915,

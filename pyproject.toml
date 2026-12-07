@@ -16,7 +16,24 @@ dependencies = [
     "packaging==26.3",
     "torch==2.15.0",
     "transformers==5.22.2",
+    "matplotlib==3.11.2",
 ]
 
 [tool.uv]
 package = false
+
+# Nothing is installed as a package: the entry scripts and pytest put src/ on the path.
+# Extra packages for build_dataset.py (yfinance), saved forecasters (joblib) and the tests: requirements.txt.
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+addopts = "-ra"
+markers = ["slow: end-to-end pipeline run on synthetic data (about 30 s each)"]
+
+[tool.ruff]
+line-length = 120
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+ignore = ["E731"]   # short lambdas are used for policies in tests

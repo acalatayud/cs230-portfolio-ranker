@@ -1,0 +1,15 @@
+{
+ "jobs": [
+  "ref.linexpo.f4ceb006",
+  "optim.mlp_w64_d2_last.90d7a560",
+  "optim.resmlp_w64_d4_last.5da06247",
+  "seq.tf16.c0176bcf",
+  "variance.res64x4_zn2.32c0e8d7",
+  "robust.pivot_m13_miss26_s3.79545883"
+ ],
+ "twins": {
+  "ref.linexpo.f4ceb006": "ref.linexpo_la.bcb4ce3b",
+  "robust.pivot_m13_miss26_s3.79545883": "robust.pivot_m13m26_la_s3.5dbe61aa",
+  "variance.res64x4_zn2.32c0e8d7": "variance.res64x4_zn2_la.57ced857"
+ }
+}

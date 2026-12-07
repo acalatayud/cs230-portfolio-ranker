@@ -5,6 +5,8 @@ Strategy names in the result files -> milestone names:
   plugin_gru_news_risk -> Markowitz + our risk forecasts (main baseline);
   plugin_gru_news_alpha -> + our return forecasts; ranker_sigma_gru_news -> ranker on the main baseline;
   ranker_v0 -> ranker on equal-returns Markowitz. Ranker seeds are averaged week by week.
+After the milestone: ranker_v1_sigma_gru_news -> constrained ranker on the main baseline (see ranker.py);
+ranker_linear_sigma_gru_news -> the same with a linear correction, stopped on held-out training weeks.
 """
 import glob
 
@@ -14,13 +16,17 @@ import common as C
 
 PAIRS = [('plugin_gru_news_risk', 'plugin_const'), ('plugin_gru_news_risk', 'markowitz'),
          ('plugin_gru_news_alpha', 'plugin_gru_news_risk'), ('ranker_sigma_gru_news', 'plugin_gru_news_risk'),
-         ('ranker_v0', 'plugin_const'), ('plugin_const', 'markowitz')]
+         ('ranker_v0', 'plugin_const'), ('plugin_const', 'markowitz'),
+         ('ranker_v1_sigma_gru_news', 'plugin_gru_news_risk'),
+         ('ranker_linear_sigma_gru_news', 'plugin_gru_news_risk'),
+         ('ranker_expo_sigma_gru_news', 'plugin_gru_news_risk'),
+         ('ranker_linexpo_sigma_gru_news', 'plugin_gru_news_risk')]
 
 
 def load():
     df = pd.concat([pd.read_parquet(f) for f in glob.glob('data/processed/results/*_val.parquet')], ignore_index=True)
-    for pre in ('ranker_v0', 'ranker_sigma_gru_news'):
-        rk = df.strategy.str.startswith(pre + '_s')
+    for pre in sorted(set(df.strategy.str.extract(r'^(ranker\w*)_s\d+$')[0].dropna())):
+        rk = df.strategy.str.fullmatch(pre + r'_s\d+')
         avg = df[rk].groupby(['gamma', 'week'], as_index=False)[['U', 'turnover']].mean()
         avg['strategy'] = pre
         df = pd.concat([df[~rk], avg], ignore_index=True)
@@ -32,6 +38,8 @@ def main():
     ce = df.groupby(['strategy', 'gamma']).U.mean().mul(5200).unstack()
     print('CE, %/yr'), print(ce.round(1).to_string())
     for s, ref in PAIRS:
+        if not {s, ref} <= set(df.strategy):
+            continue
         out = []
         for g in C.GAMMAS:
             r = df[(df.strategy == ref) & (df.gamma == g)].sort_values('week').U.to_numpy()

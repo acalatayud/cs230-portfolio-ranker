@@ -1,0 +1,7 @@
+year,variant,candidate,epochs
+2015,Certified ranker v2 (ours),learned,6
+2016,Certified ranker v2 (ours),learned,6
+2017,Certified ranker v2 (ours),learned,5
+2018,Certified ranker v2 (ours),learned + risk-miss rule,1
+2019,Certified ranker v2 (ours),learned + risk-miss rule,2
+2020,Certified ranker v2 (ours),learned + risk-miss rule,2
