@@ -1,16 +1,26 @@
 # Whitelist: ignore everything at the top level, then allow only what the repository should contain.
-# Kept local on purpose: infra/, milestone/, reports/, docs/, course files, raw and processed data.
+# Kept local on purpose: raw and processed data, logs, virtual environments, course files.
 /*
 !/.gitignore
 !/README.md
+!/EXPERIMENTS.md
+!/IDEAS_TESTED.md
 !/pyproject.toml
 !/uv.lock
+!/requirements.txt
+!/requirements-lock.txt
 !/run_all.sh
+!/build_dataset.py
+!/train.py
+!/evaluate.py
+!/search_hyperparams.py
+!/synthesize_results.py
 !/src/
 !/scripts/
-/scripts/*
-!/scripts/download_raw_data.sh
-!/cs230-dv/
+!/tests/
+!/docs/
+!/figures/
+!/experiments/
 !/data/
 /data/*
 !/data/processed/
@@ -20,6 +30,20 @@
 !/data/processed/results/runs.jsonl
 !/data/processed/results/*.csv
 
+# trained weights and logs stay local; params.json and result tables are committed
+experiments/**/checkpoints/
+experiments/**/fitted.joblib
+experiments/**/*.log
+# per-week backtest rows are large; every reported table is in the other result files
+experiments/**/weekly.csv.gz
+experiments/quick_run/
+experiments/synthetic_run/
+*.pkl
+
 __pycache__/
-*.pyc
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
 .venv/
+venv/

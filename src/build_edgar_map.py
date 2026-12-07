@@ -2,7 +2,7 @@
 
 Output: data/processed/edgar/ticker_map.parquet with ticker, cik, entity_type, sic, sic_description, name.
 Only the main CIK##########.json files are read (not the -submissions-NNN pagination files), and only the
-header fields before "addresses". `tickers` lists current tickers only (see CLAUDE.md).
+header fields before "addresses". `tickers` lists current tickers only.
 """
 import json
 import re

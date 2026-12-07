@@ -1,10 +1,14 @@
 """Per-stock forecaster: 60-day window of daily features -> (mu, sigma) of the next 5-day log return.
 
 Encoders (same inputs, heads, loss and budget): gru, lstm, transformer, cnn (causal dilated TCN).
-Features per day: return, return minus SPY, log(high/low), log dollar volume minus its 60-day window mean,
-SPY return, valid flag; with --news also FinBERT headline sentiment, log1p article count and a has-news flag
-(news dated D assigned to the first trading day after D; see finbert_news.py). Standardized with training-split
-statistics. Optimizer: Adam (default) or AdamW (--opt).
+Features per day (--inputs calc, the default): return, return minus SPY, log(high/low), log dollar volume minus
+its 60-day window mean, SPY return, valid flag; with --news also FinBERT headline sentiment, log1p article count
+and a has-news flag (news dated D assigned to the first trading day after D; see finbert_news.py).
+--inputs raw replaces the calculated price and volume features by the raw window: log open, high, low and close
+of every day relative to the window's last close, log dollar volume as a level, and the log SPY close relative to
+its last value (build_candles.py; dividing by the last close is the one step that cannot be dropped: it removes
+the price scale and the split adjustment of the files). --inputs both feeds the two sets together.
+Standardized with training-split statistics. Optimizer: Adam (default) or AdamW (--opt).
 Loss: Gaussian NLL  log(sigma) + (y - mu)^2 / (2 sigma^2).
 Training samples: every decision week of the train split and the 4 trading days before it (same universe);
 early stopping on dev NLL; validation metrics at the weekly decision dates.
@@ -12,32 +16,45 @@ Outputs: data/processed/forecasts/<encoder>_s<seed>.npz with mu, sigma (W, N) fo
 and a line in data/processed/results/runs.jsonl.
 --target alpha trains a separate return model on the cross-sectionally demeaned 5-day log return with its own
 loss (--mu_loss mse | ic) and dev-IC early stopping; see train_alpha.
+Learning curves: after every epoch the loss and the rank IC are computed in eval mode on the decision weeks of
+train, dev and val and saved with a figure to data/processed/results/curves/forecaster_<target>_<run>.csv/.png
+(curves.py). --tag adds a suffix to every output name, so a run does not replace existing forecasts.
 """
 import argparse
 import os
 import time
 
 import numpy as np
+import pandas as pd
 import torch
 import torch.nn as nn
 from scipy.stats import spearmanr
 
 import common as C
+import curves as CV
 
 L = 60
-FLAGS = (5, 8)                   # valid and has-news flags stay 0/1 (not standardized)
 OUT = 'data/processed/forecasts'
+CALC = ['return', 'return - SPY', 'log(high/low)', 'dollar volume vs window mean', 'SPY return']
+RAW = ['close', 'open', 'high', 'low', 'dollar volume', 'SPY close']     # prices: log, relative to the last close
 
 
 class Data:
-    def __init__(self, P, dev, news=False):
-        self.P = P
+    def __init__(self, P, dev, news=False, inputs='calc'):
+        self.P, self.inputs = P, inputs
         to = lambda a: torch.tensor(a, dtype=torch.float32, device=dev)
         self.news = None
         if news:
             Z = np.load('data/processed/panel/news.npz')
             self.news = [to(Z['sent']), to(Z['lcount']), to(Z['has'])]
-        self.F = 9 if news else 6
+        self.names = (CALC if inputs != 'raw' else []) + (RAW if inputs != 'calc' else []) + ['valid'] + \
+            (['sentiment', 'articles', 'has news'] if news else [])
+        self.F = len(self.names)
+        self.flags = [k for k, n in enumerate(self.names) if n in ('valid', 'has news')]   # stay 0/1
+        if inputs != 'calc':
+            Z = np.load('data/processed/panel/candle.npz')
+            self.oc, self.hc, self.lc = to(Z['oc']), to(Z['hc']), to(Z['lc'])
+            self.spy_csum = torch.cumsum(torch.cat([torch.zeros(1, device=dev), torch.log1p(to(P.spy_ret))]), 0)
         ret = np.clip(P.ret, -0.3, 0.3)
         self.ret, self.lr, self.ldv = to(ret), to(P.logrange), to(np.nan_to_num(P.logdv))
         self.ldv_ok, self.valid, self.spy = to(np.isfinite(P.logdv)), to(P.valid), to(P.spy_ret)
@@ -60,8 +77,15 @@ class Data:
         ii = i[:, None].expand_as(days)
         r, spy = self.ret[days, ii], self.spy[days]
         ldv, ok = self.ldv[days, ii], self.ldv_ok[days, ii]
-        ldv = ldv - (ldv * ok).sum(1, keepdim=True) / ok.sum(1, keepdim=True).clamp(min=1)
-        feats = [r, r - spy, self.lr[days, ii], ldv * ok, spy, self.valid[days, ii]]
+        mdv = (ldv * ok).sum(1, keepdim=True) / ok.sum(1, keepdim=True).clamp(min=1)
+        feats = []
+        if self.inputs != 'raw':
+            feats += [r, r - spy, self.lr[days, ii], (ldv - mdv) * ok, spy]
+        if self.inputs != 'calc':
+            c = self.csum[days + 1, ii] - self.csum[t + 1, i][:, None]          # log close / last close of the window
+            feats += [c, c + self.oc[days, ii], c + self.hc[days, ii], c + self.lc[days, ii],
+                      torch.where(ok > 0, ldv, mdv), self.spy_csum[days + 1] - self.spy_csum[t + 1][:, None]]
+        feats.append(self.valid[days, ii])
         if self.news is not None:
             feats += [a[days, ii] for a in self.news]
         x = torch.stack(feats, -1)
@@ -76,9 +100,8 @@ class Data:
         k = torch.randint(0, len(t), (n,), device=self.dev, generator=g)
         x, _, _ = self.batch(t[k], i[k])
         self.mean, self.std = x.mean((0, 1)), x.std((0, 1)).clamp(min=1e-6)
-        for f in FLAGS:
-            if f < x.shape[-1]:
-                self.std[f], self.mean[f] = 1.0, 0.0                       # keep flags as 0/1
+        for f in self.flags:
+            self.std[f], self.mean[f] = 1.0, 0.0                           # keep flags as 0/1
 
 
 class Encoder(nn.Module):
@@ -150,6 +173,54 @@ def weekly_ic(mu, y, N):
                 n_weeks=len(ic))
 
 
+LOSS_NAME = {'vol': 'Loss: Gaussian negative log-likelihood of the 5-day return',
+             'mse': 'Loss: squared error on the demeaned 5-day return / its variance',
+             'ic': 'Loss: minus the within-week correlation with the demeaned 5-day return'}
+
+
+def curve_rows(model, data, cv, N, a, epoch, batch_loss=np.nan):
+    """One learning-curve row per split in cv: the training loss in eval mode on that split's decision weeks,
+    and the weekly rank IC (volatility for the risk model, return for the return model)."""
+    rows = []
+    for s, (t, i) in cv.items():
+        mu, sig, y, rv = predict(model, data, t, i)
+        if a.target == 'vol':
+            m = dict(loss=float((np.log(sig) + 0.5 * ((np.clip(y, -0.5, 0.5) - mu) / sig) ** 2).mean()),
+                     vol_ic=float(np.mean([spearmanr(p, q)[0] for p, q in zip(sig.reshape(-1, N), rv.reshape(-1, N))])))
+        else:
+            Y, M = y.reshape(-1, N), mu.reshape(-1, N)
+            yd = np.clip(Y - Y.mean(1, keepdims=True), -0.3, 0.3)
+            if a.mu_loss == 'mse':
+                loss = ((M - yd) ** 2).mean() / yd.var()
+            else:
+                mc, yc = M - M.mean(1, keepdims=True), yd - yd.mean(1, keepdims=True)
+                loss = -((mc * yc).sum(1) / (np.linalg.norm(mc, axis=1) * np.linalg.norm(yc, axis=1) + 1e-8)).mean()
+            m = dict(loss=float(loss), ic=weekly_ic(mu, y, N)['ic'])
+        rows.append(dict(seed=a.seed, epoch=epoch, split=s, batch_loss=batch_loss if s == 'train' else np.nan, **m))
+    return rows
+
+
+def run_tag(a):
+    """<encoder>[_news][_raw|_both][tag]: the name of a forecaster configuration in every output file."""
+    return f'{a.encoder}{"_news" if a.news else ""}{"" if a.inputs == "calc" else "_" + a.inputs}{a.tag}'
+
+
+def save_curves(rows, a, best_epoch):
+    run = f'{a.target}_{run_tag(a)}_s{a.seed}'
+    path = f'data/processed/results/curves/forecaster_{run}'
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    df = pd.DataFrame(rows)
+    df['kept'] = df.epoch == best_epoch                      # the epoch whose weights are saved
+    df.to_csv(path + '.csv', index=False)
+    vol = a.target == 'vol'
+    CV.forecaster_figure(df, path + '.png', f'Forecaster {run}: {"risk" if vol else "return"} model, {a.encoder}'
+                         f'{" + news" if a.news else ""}, {a.inputs} inputs, early stopping on dev '
+                         f'{"loss" if vol else "rank IC"}',
+                         LOSS_NAME['vol' if vol else a.mu_loss],
+                         [('vol_ic', 'Rank IC of forecast vs realized 5-day volatility')] if vol else
+                         [('ic', 'Rank IC of forecast vs realized 5-day return')])
+
+
 def make_opt(a, model):
     if a.opt == 'adam':
         return torch.optim.Adam(model.parameters(), lr=a.lr)
@@ -171,7 +242,10 @@ def train_alpha(a, P, data, tt, ti, ev, dev):
     opt = make_opt(a, model)
     g = torch.Generator(device=dev).manual_seed(a.seed)
     best, best_state, bad, t0, hist = -np.inf, None, 0, time.time(), []
+    cv = dict(train=data.points('train', [0]), dev=ev['dev'], val=ev['val'])
+    curves, best_ep = curve_rows(model, data, cv, N, a, 0), 0
     for ep in range(a.epochs):
+        tot = 0.0
         for _ in range(a.steps):
             k = torch.randint(0, len(tg), (a.weeks_per_batch,), device=dev, generator=g)
             t = tg[k].repeat_interleave(N)
@@ -187,19 +261,22 @@ def train_alpha(a, P, data, tt, ti, ev, dev):
             opt.zero_grad(), loss.backward()
             nn.utils.clip_grad_norm_(model.parameters(), 1.0)
             opt.step()
-        mu, _, y, _ = predict(model, data, *ev['dev'])
-        dic = weekly_ic(mu, y, N)['ic']
+            tot += loss.item()
+        curves += curve_rows(model, data, cv, N, a, ep + 1, tot / a.steps)
+        dic = curves[-2]['ic']                                               # dev row
         hist.append(round(dic, 5))
         if dic > best + 1e-5:
-            best, bad = dic, 0
+            best, bad, best_ep = dic, 0, ep + 1
             best_state = {k: v.detach().clone() for k, v in model.state_dict().items()}
         else:
             bad += 1
             if bad >= a.patience:
                 break
     model.load_state_dict(best_state)
+    save_curves(curves, a, best_ep)
     res, save = dict(encoder=a.encoder, seed=a.seed, target='alpha', mu_loss=a.mu_loss, params=n_params,
-                     epochs=len(hist), dev_ic_hist=hist, train_min=round((time.time() - t0) / 60, 2)), {}
+                     epochs=len(hist), best_epoch=best_ep, dev_ic_hist=hist,
+                     train_min=round((time.time() - t0) / 60, 2)), {}
     ev = dict(ev, train=data.points('train', [0]))
     for s in ('train', 'dev', 'val', 'test'):
         mu, _, y, _ = predict(model, data, *ev[s])
@@ -207,7 +284,7 @@ def train_alpha(a, P, data, tt, ti, ev, dev):
         if s != 'test':                                                     # test stays untouched
             res[s] = dict(weekly_ic(mu, y, N), alpha_cs_std=float(mu.reshape(-1, N).std(1).mean()))
     os.makedirs(OUT, exist_ok=True)
-    tag = f'{a.encoder}{"_news" if a.news else ""}_alpha_{a.mu_loss}_s{a.seed}'
+    tag = f'{run_tag(a)}_alpha_{a.mu_loss}_s{a.seed}'
     np.savez_compressed(f'{OUT}/{tag}.npz', **save)
     torch.save(dict(state=best_state, mean=data.mean.cpu(), std=data.std.cpu(), args=vars(a)),
                f'data/processed/models/forecaster_{tag}.pt')
@@ -229,12 +306,15 @@ def main():
     ap.add_argument('--weeks_per_batch', type=int, default=4)
     ap.add_argument('--news', action='store_true')
     ap.add_argument('--opt', default='adam', choices=['adam', 'adamw'])
+    ap.add_argument('--tag', default='', help='suffix for every output name (keeps existing forecasts in place)')
+    ap.add_argument('--inputs', default='calc', choices=['calc', 'raw', 'both'],
+                    help='calculated daily features, the raw price window, or both')
     a = ap.parse_args()
     torch.manual_seed(a.seed), np.random.seed(a.seed)
     dev = 'cuda'
     P = C.load_panel()
     N = P.univ.shape[1]
-    data = Data(P, dev, news=a.news)
+    data = Data(P, dev, news=a.news, inputs=a.inputs)
     tt, ti = data.points('train', range(5))
     data.fit_norm(tt, ti, seed=a.seed)
     ev = {s: data.points(s, [0]) for s in ('dev', 'val', 'test')}
@@ -246,7 +326,10 @@ def main():
     opt = make_opt(a, model)
     g = torch.Generator(device=dev).manual_seed(a.seed)
     best, best_state, bad, t0, hist = np.inf, None, 0, time.time(), []
+    cv = dict(train=data.points('train', [0]), dev=ev['dev'], val=ev['val'])
+    curves, best_ep = curve_rows(model, data, cv, N, a, 0), 0
     for ep in range(a.epochs):
+        tot = 0.0
         for _ in range(a.steps):
             k = torch.randint(0, len(tt), (a.bs,), device=dev, generator=g)
             x, y, _ = data.batch(tt[k], ti[k])
@@ -255,20 +338,22 @@ def main():
             opt.zero_grad(), loss.backward()
             nn.utils.clip_grad_norm_(model.parameters(), 1.0)
             opt.step()
-        mu, s, y, _ = predict(model, data, *ev['dev'])
-        dnll = float((np.log(s) + 0.5 * ((np.clip(y, -0.5, 0.5) - mu) / s) ** 2).mean())
+            tot += loss.item()
+        curves += curve_rows(model, data, cv, N, a, ep + 1, tot / a.steps)
+        dnll = curves[-2]['loss']                                            # dev row
         hist.append(round(dnll, 5))
         if dnll < best - 1e-5:
-            best, bad = dnll, 0
+            best, bad, best_ep = dnll, 0, ep + 1
             best_state = {k: v.detach().clone() for k, v in model.state_dict().items()}
         else:
             bad += 1
             if bad >= a.patience:
                 break
     model.load_state_dict(best_state)
+    save_curves(curves, a, best_ep)
 
-    res, save = dict(encoder=a.encoder, seed=a.seed, params=n_params, epochs=len(hist), dev_nll_hist=hist,
-                     train_min=round((time.time() - t0) / 60, 2)), {}
+    res, save = dict(encoder=a.encoder, seed=a.seed, params=n_params, epochs=len(hist), best_epoch=best_ep,
+                     dev_nll_hist=hist, train_min=round((time.time() - t0) / 60, 2)), {}
     for s in ('dev', 'val', 'test'):
         mu, sig, y, rv = predict(model, data, *ev[s])
         save[f'{s}_mu'], save[f'{s}_sigma'] = mu.reshape(-1, N), sig.reshape(-1, N)
@@ -283,7 +368,7 @@ def main():
         res[f'{s}_trailing_vol_ref'] = weekly_metrics(np.zeros_like(tv), tv, y, rv, N)
         save[f'{s}_trailvol'] = tv.reshape(-1, N)
     os.makedirs(OUT, exist_ok=True)
-    tag = f'{a.encoder}{"_news" if a.news else ""}_s{a.seed}'
+    tag = f'{run_tag(a)}_s{a.seed}'
     np.savez_compressed(f'{OUT}/{tag}.npz', **save)
     os.makedirs('data/processed/models', exist_ok=True)
     torch.save(dict(state=best_state, mean=data.mean.cpu(), std=data.std.cpu(), args=vars(a)),

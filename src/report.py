@@ -18,21 +18,21 @@ ORDER = ['cash', 'spy_cash', 'ew', 'ew_cash', 'markowitz', 'plugin_const',
          'plugin_cnn_alpha',
          'plugin_gru_news_risk', 'plugin_lstm_news_risk', 'plugin_transformer_news_risk', 'plugin_cnn_news_risk',
          'plugin_gru_news_alpha', 'plugin_lstm_news_alpha', 'plugin_transformer_news_alpha', 'plugin_cnn_news_alpha',
-         'ranker_v0', 'ranker_sigma_gru_news']
+         'ranker_v0', 'ranker_sigma_gru_news', 'ranker_v1_sigma_gru_news']
 
 
 def main():
     files = [f for f in glob.glob(f'{OUT}/*_val.parquet')]
     df = pd.concat([pd.read_parquet(f) for f in files], ignore_index=True)
-    for pre in ('ranker_v0', 'ranker_sigma_gru_news'):   # average each ranker's seeds week by week
-        rk = df.strategy.str.startswith(pre + '_s')
+    for pre in sorted(set(df.strategy.str.extract(r'^(ranker\w*)_s\d+$')[0].dropna())):   # average each ranker's
+        rk = df.strategy.str.fullmatch(pre + r'_s\d+')                                     # seeds week by week
         if rk.any():
             avg = df[rk].groupby(['gamma', 'week', 'date'], as_index=False)[['R', 'U', 'rf', 'turnover', 'invested',
                                                                                'n_pos']].mean()
             avg['strategy'] = pre
             df = pd.concat([df[~rk], avg], ignore_index=True)
     ce = df.groupby(['strategy', 'gamma']).U.mean().mul(52).unstack('gamma')
-    ce = ce.reindex([s for s in ORDER if s in ce.index])
+    ce = ce.reindex([s for s in ORDER if s in ce.index] + [s for s in ce.index if s not in ORDER])
     ce.to_csv(f'{OUT}/val_table.csv')
     rows = []
     for g in C.GAMMAS:
